@@ -111,6 +111,22 @@ defs.Herobrine = {
 	},
 }
 
+-- Placeholder units (#65): the Herobrine block figure in other colours, until they get their own
+-- drawing. hair, skin, shirt, shirtShade, pants, eyes
+local function blockFigure(hair, skin, shirt, shirtShade, pants, eyes)
+	return {
+		rows = defs.Herobrine.rows,
+		palette = {
+			k = rgb(24, 18, 26), y = hair, s = skin, S = skin:Lerp(Color3.new(0, 0, 0), 0.22),
+			w = eyes, c = shirt, C = shirtShade, n = pants, g = rgb(60, 56, 64),
+		},
+	}
+end
+defs.Slinger = blockFigure(rgb(196, 150, 70), rgb(222, 176, 136), rgb(126, 166, 78), rgb(88, 124, 56), rgb(120, 88, 58), rgb(40, 34, 50))
+defs.Skyhunter = blockFigure(rgb(236, 240, 250), rgb(214, 170, 132), rgb(90, 170, 236), rgb(56, 120, 190), rgb(48, 60, 96), rgb(30, 60, 110))
+defs.Longshot = blockFigure(rgb(60, 30, 40), rgb(200, 150, 120), rgb(200, 56, 84), rgb(140, 34, 58), rgb(40, 36, 48), rgb(255, 230, 120))
+defs.EclipseKnight = blockFigure(rgb(26, 22, 40), rgb(170, 150, 190), rgb(96, 60, 170), rgb(60, 36, 116), rgb(30, 26, 48), rgb(255, 196, 40))
+
 -- Voidseer: spiky white hair, black blindfold, dark high-collar coat, one hand raised (16 x 22)
 defs.Voidseer = {
 	rows = {

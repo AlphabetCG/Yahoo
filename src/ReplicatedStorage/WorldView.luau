@@ -39,6 +39,8 @@ local zoomDelta = 0
 local originX, originY = 0, 0
 -- camera pan, in art pixels (so zooming keeps the same spot in view); clamped to the map
 local panX, panZ = 0, 0
+-- size of the drawn map in art pixels (the path's extent + the cave and castle), see mapSize()
+local MAP_W, MAP_H = 340, 140
 local PAN_LIMIT_X, PAN_LIMIT_Z = 170, 80
 local rightInset = 200
 local topInset, bottomInset = 176, 156 -- screen space kept free for the HUD plates / prep panel
@@ -82,12 +84,12 @@ local mapHolder, entityHolder, mapScale, entityScale
 local function layout()
 	local size = rootFrame.AbsoluteSize
 	if size.X < 10 then return end
-	-- The map (about 340 x 140 art pixels incl. the cave and castle) must fit between the
+	-- The map (MAP_W x MAP_H art pixels incl. the cave and castle) must fit between the
 	-- HUD at the top, the shop on the right and the prep panel at the bottom.
 	local freeW = size.X - rightInset
 	local availW = freeW - 40
 	local availH = size.Y - topInset - bottomInset
-	local base = math.clamp(math.min(math.floor(availW / 340), math.floor(availH / 140)), 2, 8)
+	local base = math.clamp(math.min(math.floor(availW / MAP_W), math.floor(availH / MAP_H)), 2, 8)
 	baseZoom = table.find(ZOOM_LEVELS, base)
 	S = ZOOM_LEVELS[math.clamp(baseZoom + zoomDelta, 1, #ZOOM_LEVELS)]
 	originX = freeW / 2 + panX * S
@@ -99,13 +101,28 @@ local function layout()
 end
 
 -- ===================== MAP =====================
+-- MAP_W / MAP_H and the pan limits from the path (with room for the cave and the castle)
+local function mapSize()
+	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+	for _, p in ipairs(Config.GetPath()) do
+		minX, maxX = math.min(minX, p.X), math.max(maxX, p.X)
+		minZ, maxZ = math.min(minZ, p.Z), math.max(maxZ, p.Z)
+	end
+	if minX > maxX then return end
+	MAP_W = math.ceil(math.max(math.abs(minX), math.abs(maxX)) * 2 / PXS) + 60
+	MAP_H = math.ceil(math.max(math.abs(minZ), math.abs(maxZ)) * 2 / PXS) + 30
+	PAN_LIMIT_X, PAN_LIMIT_Z = MAP_W // 2, math.max(80, MAP_H // 2)
+end
+
 local function buildMap()
 	local rng = Random.new(1337)
 	local map = mapScaler
 	local path = Config.GetPath()
 
-	-- grass base
-	rect(map, -900, -650, 1800, 1300, GRASS)
+	-- grass base (a map can have its own ground colour: Config.Maps[id].Ground)
+	local ground = (Config.Maps[Config.CurrentMap] or {}).Ground or GRASS
+	rootFrame.BackgroundColor3 = ground
+	rect(map, -900, -650, 1800, 1300, ground)
 
 	local function nearPath(x, z, extra)
 		return Config.DistanceToPath(Vector3.new(x, 0, z)) < Config.PathWidth / 2 + extra
@@ -113,8 +130,9 @@ local function buildMap()
 
 	-- grass details: darker patches, light tufts, little flowers
 	local flowerColors = { WHITE, rgb(255, 232, 110), rgb(255, 150, 190) }
-	for _ = 1, 950 do
-		local ax = rng:NextInteger(-330, 330)
+	local spreadX = MAP_W // 2 + 90
+	for _ = 1, math.floor(950 * spreadX / 330) do
+		local ax = rng:NextInteger(-spreadX, spreadX)
 		local az = rng:NextInteger(-225, 225)
 		if not nearPath(ax * PXS, az * PXS, 1.8) then
 			local kind = rng:NextNumber()
@@ -183,17 +201,34 @@ local function buildMap()
 		castle = { x0 = cx - 2, z0 = cz - 24, x1 = cx + 16, z1 = cz + 13 }
 	end
 
-	-- pine trees around the edges (back to front so lower ones draw on top)
+	-- hills (Config.Hills): only units that can hit air stand there. A round mound, lit from the top left.
+	for _, hill in ipairs(Config.Hills or {}) do
+		local cx, cz, R = math.floor(hill.X / PXS + 0.5), math.floor(hill.Z / PXS + 0.5), math.floor(hill.Radius / PXS + 0.5)
+		local function disc(ox, oz, r, color, alpha)
+			for dz = -r, r do
+				local half = math.floor(math.sqrt(r * r - dz * dz) + 0.5)
+				rect(map, cx + ox - half, cz + oz + dz, 2 * half + 1, 1, color, alpha)
+			end
+		end
+		disc(1, 3, R, rgb(52, 108, 44), 0.35)   -- shadow on the grass
+		disc(0, 0, R, rgb(70, 132, 56))          -- outline / side
+		disc(0, -1, R - 1, rgb(118, 186, 88))    -- top
+		disc(-math.floor(R / 3), -math.floor(R / 2), math.floor(R / 3), rgb(150, 210, 112)) -- highlight
+		rect(map, cx - 2, cz - 1, 5, 1, rgb(110, 200, 255)) -- a small sky-blue mark: air units only
+		rect(map, cx, cz - 3, 1, 5, rgb(110, 200, 255))
+	end
+
+	-- pine trees around the edges, outside the area units can stand in (back to front so lower ones draw on top)
+	local b = Config.Bounds
 	local trees = {}
-	for _ = 1, 62 do
+	for _ = 1, math.floor(62 * (b.MaxX + 72) / 150) do
 		local x, z
 		if rng:NextNumber() < 0.5 then
-			x = (rng:NextNumber() < 0.5 and -1 or 1) * rng:NextNumber(86, 150)
+			x = (rng:NextNumber() < 0.5 and -1 or 1) * rng:NextNumber(b.MaxX + 8, b.MaxX + 72)
 			z = rng:NextNumber(-100, 100)
 		else
-			x = rng:NextNumber(-150, 150)
-			z = (rng:NextNumber() < 0.5 and -1 or 1) * rng:NextNumber(56, 100)
-			if z < 0 then z = math.min(z, -52) end
+			x = rng:NextNumber(-(b.MaxX + 72), b.MaxX + 72)
+			z = (rng:NextNumber() < 0.5 and -1 or 1) * rng:NextNumber(b.MaxZ + 14, 100)
 		end
 		table.insert(trees, { x = x, z = z, alt = rng:NextNumber() < 0.4 })
 	end
@@ -224,7 +259,8 @@ local function burst(x, z, color, count)
 	end
 end
 
-local function spawnShot(x0, z0, x1, z1, color, target, life)
+-- style: nil = a bolt, "Kunai" = a small blade pointing at the target, "Fist" = a bigger block
+local function spawnShot(x0, z0, x1, z1, color, target, life, style)
 	local f = Instance.new("Frame")
 	f.BackgroundTransparency = 1
 	f.BorderSizePixel = 0
@@ -232,8 +268,17 @@ local function spawnShot(x0, z0, x1, z1, color, target, life)
 	f.Position = UDim2.fromOffset(math.floor(x0 / PXS) - 1, math.floor(z0 / PXS) - 1)
 	f.ZIndex = 4000
 	f.Parent = entityScaler
-	rect(f, 0, 0, 3, 3, color)
-	rect(f, 1, 1, 1, 1, WHITE)
+	if style == "Kunai" then
+		f.Rotation = math.deg(math.atan2(z1 - z0, x1 - x0))
+		rect(f, -1, 1, 4, 1, color)
+		rect(f, 3, 1, 2, 1, WHITE)
+	elseif style == "Fist" then
+		rect(f, -1, -1, 5, 5, color)
+		rect(f, 0, 0, 2, 2, WHITE, 0.4)
+	else
+		rect(f, 0, 0, 3, 3, color)
+		rect(f, 1, 1, 1, 1, WHITE)
+	end
 	addEffect({ kind = "shot", frame = f, x0 = x0 / PXS, z0 = z0 / PXS, x1 = x1 / PXS, z1 = z1 / PXS, target = target, life = life or 0.11 })
 end
 
@@ -278,6 +323,43 @@ local function beamFx(x0, z0, x1, z1, width, color, life)
 	f.BackgroundTransparency = 0.15
 	f.BorderSizePixel = 0
 	addFx(f, life)
+end
+
+-- a short text that rises and fades at (x, z) world studs: farm income, "SLOW IMMUNE"...
+local function floatText(x, z, text, color)
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.Size = UDim2.fromOffset(80, 9)
+	t.Position = UDim2.fromOffset(x / PXS, z / PXS)
+	t.Font = Enum.Font.Arcade
+	t.TextSize = 7
+	t.Text = text
+	t.TextColor3 = color
+	t.TextStrokeTransparency = 0
+	t.TextStrokeColor3 = rgb(20, 16, 30)
+	t.ZIndex = 4300
+	t.Parent = entityScaler
+	addEffect({ kind = "text", frame = t, x = x / PXS, z = z / PXS, life = 1.1 })
+end
+
+-- how a unit's single-target shot is drawn (Config.Units[unit].Projectile, #47)
+local function projectileFx(style, x0, z0, x1, z1, color, target)
+	if style == "Beam" then
+		beamFx(x0, z0, x1, z1, 0.9, color, 0.16)
+		beamFx(x0, z0, x1, z1, 0.4, WHITE, 0.09)
+		ringFx(x1, z1, 1.6, color, 0.2, Config.ShotTravel * 0.5)
+	elseif style == "Fist" then
+		beamFx(x0, z0, x1, z1, 1.2, color, 0.18) -- the stretched arm
+		spawnShot(x0, z0, x1, z1, color, target, Config.ShotTravel, "Fist")
+	elseif style == "SlashArc" then
+		ringFx(x1, z1, 3, color, 0.22, Config.ShotTravel * 0.6)
+		beamFx(x1 - 2.6, z1 - 1.6, x1 + 2.6, z1 + 1.6, 0.8, WHITE, 0.18)
+	elseif style == "Kunai" then
+		spawnShot(x0, z0, x1, z1, color, target, Config.ShotTravel, "Kunai")
+	else
+		spawnShot(x0, z0, x1, z1, color, target, Config.ShotTravel)
+	end
 end
 
 -- what an area attack looks like (shape = { K, R, W, A, L } from the server)
@@ -524,8 +606,25 @@ local function addEnemy(part)
 	updateBar(vis)
 	table.insert(vis.conns, part:GetAttributeChangedSignal("Health"):Connect(function()
 		updateBar(vis)
-		if vis.boss then burst(vis.x, vis.z - 6, Config.Boss.Color, 3) end
+		if vis.boss then
+			burst(vis.x, vis.z - 6, Config.Boss.Color, 3)
+		else
+			-- hit flash (#47): a white copy of the sprite shows for a moment (made on the first hit)
+			if not vis.flash then
+				vis.flash = PixelArt.sprite(vis.spriteName, { tier = vis.tier, color = tierColor(vis.tier), silhouette = WHITE })
+				vis.flash.ZIndex = 2
+				vis.flash.Visible = false
+				vis.flash.Parent = container
+			end
+			vis.flashUntil = os.clock() + 0.07
+		end
 	end))
+	if vis.boss then
+		-- the boss shrugs off slows: the server bumps SlowImmune when one hits it
+		table.insert(vis.conns, part:GetAttributeChangedSignal("SlowImmune"):Connect(function()
+			floatText(vis.x, vis.z - 16, "SLOW IMMUNE", Config.StatusEffects.Slow.Color)
+		end))
+	end
 	vis.x, vis.z = p.X, p.Z
 	enemies[part] = vis
 
@@ -557,6 +656,7 @@ local function removeTower(model)
 	towers[model] = nil
 	for _, c in ipairs(vis.conns) do c:Disconnect() end
 	if vis.container then vis.container:Destroy() end
+	if vis.aura then vis.aura.holder:Destroy() end
 	if selected and selected.model == model then WorldView.setSelected(nil) end
 end
 
@@ -610,8 +710,31 @@ local function addTower(model)
 	vis.label = label
 	vis.container = container
 	vis.root = model:FindFirstChild("Root") or model.PrimaryPart
+	vis.isBuffer = Config.UnitType(unit) == "Buffer" -- gets an aura ring (drawn in update)
+	-- a small pink arrow over a unit that a Buffer is boosting (the server's Buff attribute)
+	local mark = Instance.new("Frame")
+	mark.BackgroundTransparency = 1
+	mark.BorderSizePixel = 0
+	mark.Size = UDim2.fromOffset(3, 3)
+	mark.Position = UDim2.fromOffset(w - 1, -3)
+	mark.ZIndex = 3
+	rect(mark, 1, 0, 1, 3, rgb(255, 150, 200))
+	rect(mark, 0, 1, 3, 1, rgb(255, 150, 200))
+	mark.Visible = (model:GetAttribute("Buff") or 0) > 0
+	mark.Parent = container
 	towers[model] = vis
 	updateTowerLevel(vis)
+
+	table.insert(vis.conns, model:GetAttributeChangedSignal("Buff"):Connect(function()
+		mark.Visible = (model:GetAttribute("Buff") or 0) > 0
+	end))
+	-- a Farm was paid: "+$N" floats up from it
+	table.insert(vis.conns, model:GetAttributeChangedSignal("Paid"):Connect(function()
+		if vis.root then
+			local p = vis.root.Position
+			floatText(p.X, p.Z - h * PXS - 2, "+$" .. tostring(model:GetAttribute("PaidAmount") or 0), rgb(255, 214, 84))
+		end
+	end))
 
 	table.insert(vis.conns, model:GetAttributeChangedSignal("Level"):Connect(function() updateTowerLevel(vis) end))
 	table.insert(vis.conns, model.AncestryChanged:Connect(function(_, parent)
@@ -862,8 +985,9 @@ function WorldView.clearGhost()
 	end
 end
 
--- unitLevel = account level of the copy being placed (its range grows with level)
-function WorldView.setGhost(unitName, unitLevel)
+-- unitLevel = account level of the copy being placed (its range grows with level);
+-- mods = its trait + artifact bonuses (Config.UnitMods), which can add range too
+function WorldView.setGhost(unitName, unitLevel, mods)
 	WorldView.clearGhost()
 	if not unitName or not Config.Units[unitName] then return end
 	local w, h = PixelArt.size(unitName)
@@ -889,8 +1013,8 @@ function WorldView.setGhost(unitName, unitLevel)
 	ghost = {
 		container = container,
 		image = image,
-		ring = makeRing(Config.ScaledStats(unitName, 1, unitLevel).Range, WHITE),
-		area = makeArea(Config.AttackOf(unitName, 1), Config.ScaledStats(unitName, 1, unitLevel).Range, WHITE),
+		ring = makeRing(Config.ScaledStats(unitName, 1, unitLevel, mods).Range, WHITE),
+		area = makeArea(Config.AttackOf(unitName, 1), Config.ScaledStats(unitName, 1, unitLevel, mods).Range, WHITE),
 		orig = orig,
 		w = w,
 		h = h,
@@ -1043,17 +1167,46 @@ function WorldView.update(dt)
 		vis.z += (p.Z - vis.z) * alpha
 		local px = math.floor(vis.x / PXS + 0.5)
 		local pz = math.floor(vis.z / PXS + 0.5)
-		local bob = -math.floor(math.abs(math.sin(now * 7 + vis.phase)) * 2.2)
+		-- status effects (#45, Config.StatusEffects): the Status attribute lists the active ones
+		local status = part:GetAttribute("Status") or ""
+		local slowed = string.find(status, "Slow", 1, true) ~= nil
+		local bob = -math.floor(math.abs(math.sin(now * (slowed and 3.5 or 7) + vis.phase)) * 2.2) -- slowed: a slower bob
 		vis.container.Position = UDim2.fromOffset(px - vis.ox, pz - vis.oy + bob)
 		vis.container.ZIndex = 2000 + pz
+		if vis.flash then vis.flash.Visible = now < (vis.flashUntil or 0) end
 
-		-- Refine abilities: burning enemies give off orange sparks, slowed ones blue sparks
-		local status = part:GetAttribute("Status")
-		if status and status ~= "" and now - (vis.fxAt or 0) >= 0.25 then
+		-- one small icon per active effect next to the enemy's head (always shown, also without the bar)
+		if status ~= vis.status then
+			vis.status = status
+			if vis.statusIcons then vis.statusIcons:Destroy() end
+			vis.statusIcons = nil
+			if status ~= "" then
+				local icons = Instance.new("Frame")
+				icons.BackgroundTransparency = 1
+				icons.BorderSizePixel = 0
+				icons.Size = UDim2.fromOffset(3, 8)
+				icons.Position = UDim2.fromOffset(vis.w, vis.boss and -10 or 0)
+				icons.ZIndex = 4
+				local row = 0
+				for _, key in ipairs(Config.StatusOrder) do
+					if string.find(status, key, 1, true) then
+						local color = Config.StatusEffects[key].Color
+						rect(icons, 0, row + 1, 3, 2, color)
+						rect(icons, 1, row, 1, 1, color:Lerp(WHITE, 0.6))
+						row += 4
+					end
+				end
+				icons.Parent = vis.container
+				vis.statusIcons = icons
+			end
+		end
+		-- ...and sparks in the effect's colour
+		if status ~= "" and now - (vis.fxAt or 0) >= 0.25 then
 			vis.fxAt = now
 			local lift = vis.boss and 10 or 4
-			if string.find(status, "Burn", 1, true) then burst(vis.x, vis.z - lift, BURN_FX, 2) end
-			if string.find(status, "Slow", 1, true) then burst(vis.x, vis.z - lift, SLOW_FX, 2) end
+			for _, key in ipairs(Config.StatusOrder) do
+				if string.find(status, key, 1, true) then burst(vis.x, vis.z - lift, Config.StatusEffects[key].Color, 2) end
+			end
 		end
 	end
 
@@ -1117,6 +1270,21 @@ function WorldView.update(dt)
 			vis.container.Position = UDim2.fromOffset(px - vis.w // 2 + recoilX, pz - vis.h + 1 + idle + recoilY)
 			vis.container.ZIndex = 2000 + pz
 			vis.container.Visible = true
+			-- a Buffer's aura: a soft ring of its range, rebuilt when an upgrade changes the range
+			if vis.isBuffer then
+				if vis.auraLevel ~= vis.level then
+					vis.auraLevel = vis.level
+					if vis.aura then vis.aura.holder:Destroy() end
+					local stats = Config.ScaledStats(vis.unit, vis.level, model:GetAttribute("UnitLevel"), Config.ModsOfModel(model))
+					vis.aura = makeRing(stats and stats.Range or 10, Config.Units[vis.unit].BeamColor or WHITE)
+					vis.aura.holder.ZIndex = 1400
+					-- softer than a selection ring: it is always on
+					for _, part in ipairs(vis.aura.parts) do
+						part.BackgroundTransparency = part.BackgroundTransparency > 0.5 and 0.95 or 0.6
+					end
+				end
+				placeRing(vis.aura, p.X, p.Z)
+			end
 		end
 	end
 
@@ -1129,7 +1297,7 @@ function WorldView.update(dt)
 				selected.level = vis.level
 				if selected.ring then selected.ring.holder:Destroy() end
 				destroyArea(selected.area)
-				local stats = Config.ScaledStats(vis.unit, vis.level, vis.model:GetAttribute("UnitLevel"))
+				local stats = Config.ScaledStats(vis.unit, vis.level, vis.model:GetAttribute("UnitLevel"), Config.ModsOfModel(vis.model))
 				selected.ring = makeRing(stats and stats.Range or 10, WHITE)
 				selected.area = makeArea(Config.AttackOf(vis.unit, vis.level), stats and stats.Range or 10, WHITE)
 			end
@@ -1175,6 +1343,11 @@ function WorldView.update(dt)
 					e.frame.Size = UDim2.fromOffset(size.X, size.Y)
 				end
 			end
+		elseif e.kind == "text" then
+			local t = age / e.life
+			e.frame.Position = UDim2.fromOffset(e.x, e.z - t * 14)
+			e.frame.TextTransparency = math.max(0, (t - 0.6) / 0.4)
+			e.frame.TextStrokeTransparency = e.frame.TextTransparency
 		elseif e.kind == "part" then
 			e.vz += 60 * dt
 			e.x += e.vx * dt
@@ -1214,6 +1387,7 @@ function WorldView.start(parent, opts)
 	entityHolder, entityScaler, entityScale = makeLayer(rootFrame, "Entities")
 	entityHolder.ZIndex = 5
 	started = true
+	mapSize()
 	layout()
 	castle = nil
 	buildMap()
@@ -1245,18 +1419,38 @@ function WorldView.start(parent, opts)
 			if not target then return end
 			vis.lastTarget, vis.lastShotAt = target, os.clock() -- the area indicator follows it
 			local p = vis.root.Position
-			local color = Config.Units[vis.unit].BeamColor
-			-- area attacks (#40): their shape; Line / Cone / Circle replace the bolt
+			local def = Config.Units[vis.unit]
+			local color = def.BeamColor
+			-- a shot that applies a status effect takes that effect's colour (#45)
+			local stats = Config.GetStats(vis.unit, vis.level or 1)
+			local effect = stats and stats.Ability and Config.StatusEffects[stats.Ability.Kind]
+			if effect then color = effect.Color end
+			-- area attacks (#40): their shape; Line / Cone / Circle replace the projectile
 			if typeof(shape) == "table" then
 				attackFx(p.X, p.Z, target.x, target.z, shape, color)
 				if shape.K ~= "Splash" then return end
 			end
-			spawnShot(p.X, p.Z - 4.5, target.x, target.z - 2.5, color, target, Config.ShotTravel)
+			projectileFx(def.Projectile, p.X, p.Z - 4.5, target.x, target.z - 2.5, color, target)
 		end))
 		track(RunService.RenderStepped:Connect(function(dt)
 			WorldView.update(dt)
 		end))
 	end
+end
+
+-- Draws the map again (the current map changed: Config.SetMap)
+function WorldView.reloadMap()
+	if not started then return end
+	for _, child in ipairs(mapScaler:GetChildren()) do
+		if not child:IsA("UIScale") then child:Destroy() end
+	end
+	if castle and castle.root then castle.root:Destroy() end
+	castle = nil
+	panX, panZ = 0, 0
+	mapSize()
+	layout()
+	buildMap()
+	buildCastleBar()
 end
 
 function WorldView.stop()

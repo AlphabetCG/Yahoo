@@ -313,9 +313,12 @@ function PlayMenu.init(ui)
 			if m and m.Color and Config.PlayerColors[m.Color] then
 				make("Frame", { Position = UDim2.fromOffset(6, 8), Size = UDim2.fromOffset(8, 24), BackgroundColor3 = Config.PlayerColors[m.Color], BorderSizePixel = 0 }, row)
 			end
+			-- VIP gamepass owners get a gold [VIP] tag (Pass_VIP is a replicated player attribute)
+			local member = m and game:GetService("Players"):GetPlayerByUserId(m.UserId)
+			local vip = member ~= nil and member:GetAttribute("Pass_VIP") == true
 			label(row, {
 				Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -100, 1, 0), TextSize = 17,
-				Text = m and m.Name or "- empty -", TextColor3 = m and C.WHITE or C.TEXT_DIM,
+				Text = m and ((vip and "[VIP] " or "") .. m.Name) or "- empty -", TextColor3 = m and (vip and C.GOLD or C.WHITE) or C.TEXT_DIM,
 				TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 			})
 			if m and isHost and m.UserId ~= player.UserId then

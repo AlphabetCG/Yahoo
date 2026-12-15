@@ -83,6 +83,14 @@ for _, name in ipairs({
 	"LockUnit",
 	"SellUnits",
 	"FeedUnit",
+	"RollTrait",
+	"EquipArtifact",
+	"ScrapArtifact",
+	"ClaimDaily",
+	"ClaimIndex",
+	"ClaimQuest",
+	"RedeemCode",
+	"BuyWithGold",
 }) do
 	Remote[name] = waitRemote(remotes, name)
 end
@@ -237,7 +245,21 @@ local function pixelButton(parent, text, size, position, textSize, base, edge, t
 	b.MouseEnter:Connect(function()
 		tween(b, 0.1, { BackgroundColor3 = buttonBase[b]:Lerp(WHITE, 0.18) })
 	end)
+	-- pressed: darker, and the light / dark edges swap so the button looks pushed in
+	local function bevel(pressed)
+		buttonShine[b].BackgroundColor3 = pressed and buttonBase[b]:Lerp(BLACK, 0.35) or buttonBase[b]:Lerp(WHITE, 0.3)
+		buttonShade[b].BackgroundColor3 = pressed and buttonBase[b]:Lerp(WHITE, 0.2) or buttonBase[b]:Lerp(BLACK, 0.35)
+	end
 	b.MouseLeave:Connect(function()
+		bevel(false)
+		tween(b, 0.1, { BackgroundColor3 = buttonBase[b] })
+	end)
+	b.MouseButton1Down:Connect(function()
+		bevel(true)
+		tween(b, 0.04, { BackgroundColor3 = buttonBase[b]:Lerp(BLACK, 0.2) })
+	end)
+	b.MouseButton1Up:Connect(function()
+		bevel(false)
 		tween(b, 0.1, { BackgroundColor3 = buttonBase[b] })
 	end)
 	return b
@@ -285,6 +307,15 @@ if PLACE_ROLE ~= "Lobby" then
 	waitingFor = "drawing the map: this place has no Workspace.Waypoints. Sync it with match.project.json (Rojo port 34873) and publish"
 	WorldView.start(worldGui, { rightInset = SHOP_W, topInset = 176, bottomInset = 156 })
 	waitingFor = "loading the UI"
+	-- the server says which map the stage is on (workspace.MapId): switch to it and draw it
+	do
+		local function applyMap()
+			local mapId = workspace:GetAttribute("MapId")
+			if mapId and mapId ~= Config.CurrentMap and Config.SetMap(mapId) then WorldView.reloadMap() end
+		end
+		workspace:GetAttributeChangedSignal("MapId"):Connect(applyMap)
+		applyMap()
+	end
 end
 
 -- ===== Map camera: mouse wheel zooms; right/middle-drag, WASD / arrow keys or a finger drag pan; C re-centers
@@ -375,6 +406,10 @@ make("UIGradient", {
 
 local MENU_PX = 6
 local sceneHolder = make("Frame", { Name = "Scene", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, menu)
+-- the player's equipped units stand on the grass (filled in by menuFx.refreshHeroes, further down)
+make("Frame", { Name = "Heroes", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, menu)
+-- main menu extras that applyProfile updates: setCurrency(p), refreshHeroes(), refreshBadges() (set further down)
+local menuFx = {}
 
 local function buildScene()
 	sceneHolder:ClearAllChildren()
@@ -388,14 +423,19 @@ local function buildScene()
 	local R = PixelArt.rect
 
 	-- blocky clouds
-	local function cloudAt(x, y, w)
-		R(scaler, x, y + 2, w, 3, WHITE)
-		R(scaler, x + 3, y, w - 8, 3, WHITE)
-		R(scaler, x + w - 7, y + 1, 4, 2, WHITE)
+	-- (each one drifts slowly to the side and back)
+	local function cloudAt(x, y, w, drift, seconds)
+		local cloud = make("Frame", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, 5), BackgroundTransparency = 1 }, scaler)
+		R(cloud, 0, 2, w, 3, WHITE)
+		R(cloud, 3, 0, w - 8, 3, WHITE)
+		R(cloud, w - 7, 1, 4, 2, WHITE)
+		TweenService:Create(cloud, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+			Position = UDim2.fromOffset(x + drift, y),
+		}):Play()
 	end
-	cloudAt(math.floor(aw * 0.08), 6, 24)
-	cloudAt(math.floor(aw * 0.62), 3, 30)
-	cloudAt(math.floor(aw * 0.36), 14, 18)
+	cloudAt(math.floor(aw * 0.08), 6, 24, 16, 14)
+	cloudAt(math.floor(aw * 0.62), 3, 30, -20, 18)
+	cloudAt(math.floor(aw * 0.36), 14, 18, 12, 11)
 
 	-- two rows of pale pine trees, like the distant forest in the reference
 	local function pineRow(tone, spacing, baseY, jitter)
@@ -464,16 +504,14 @@ local playButton = pixelButton(menu, "PLAY", UDim2.fromOffset(340, 84), UDim2.fr
 local inventoryButton = pixelButton(menu, "INVENTORY", UDim2.fromOffset(340, 64), UDim2.new(0.5, 0, 0.46, 150), 30)
 local summonMenuButton = pixelButton(menu, "SUMMON", UDim2.fromOffset(340, 64), UDim2.new(0.5, 0, 0.46, 230), 30)
 
--- currencies, top-right of the main menu (filled in by applyProfile)
-local menuCurrency = label(menu, {
+-- currencies, top-right of the main menu: a Gems chip and a Gold chip (made further down, once the
+-- menu kit is ready; filled in by applyProfile through menuFx.setCurrency)
+local menuCurrency = make("Frame", {
 	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -24, 0, 64),
-	Size = UDim2.fromOffset(360, 28),
-	TextSize = 22,
-	RichText = true,
-	TextXAlignment = Enum.TextXAlignment.Right,
-	Text = "",
-})
+	Position = UDim2.new(1, -24, 0, 60),
+	Size = UDim2.fromOffset(324, 36),
+	BackgroundTransparency = 1,
+}, menu)
 -- the title, buttons and currencies shrink on small screens (the forest scene behind them does not)
 do
 	local root = scaledRoot(menu)
@@ -646,7 +684,8 @@ local selectedTower = nil           -- placed unit chosen for upgrading
 local towerConns = {}
 
 -- ===== Refine panel (bottom-left): in-match upgrades, targeting, sell =====
-local ABILITY_COLORS = { Burn = rgb(255, 150, 60), Slow = rgb(110, 210, 255) }
+local ABILITY_COLORS = {} -- the colour of each status effect (Config.StatusEffects)
+for kind, effect in pairs(Config.StatusEffects) do ABILITY_COLORS[kind] = effect.Color end
 
 local upPanel = pixelPanel(hudGui, {
 	AnchorPoint = Vector2.new(0, 1),
@@ -759,15 +798,18 @@ local function refreshUpgradePanel()
 	local unitName = selectedTower:GetAttribute("UnitName")
 	local level = selectedTower:GetAttribute("Level") or 1
 	local unitLevel = selectedTower:GetAttribute("UnitLevel") or 1
-	local cur = Config.ScaledStats(unitName, level, unitLevel)
+	local mods = Config.ModsOfModel(selectedTower) -- trait + artifact of this copy
+	local cur = Config.ScaledStats(unitName, level, unitLevel, mods)
 	if not cur then return end
-	local nxt = Config.ScaledStats(unitName, level + 1, unitLevel)
+	local nxt = Config.ScaledStats(unitName, level + 1, unitLevel, mods)
 
 	upPanel.Visible = true
 	upTitle.Text = Config.DisplayName(unitName)
 	local maxLevel = Config.MaxLevel(unitName)
-	upLevel.Text = ("<font color='#BEC8E0'>LV %d</font>    %s"):format(unitLevel,
-		level >= maxLevel and "<font color='#FFD054'>UPGRADES MAXED</font>" or ("UP %d / %d"):format(level, maxLevel))
+	local trait = Config.Traits[selectedTower:GetAttribute("Trait") or ""]
+	upLevel.Text = ("<font color='#BEC8E0'>LV %d</font>    %s%s"):format(unitLevel,
+		level >= maxLevel and "<font color='#FFD054'>UPGRADES MAXED</font>" or ("UP %d / %d"):format(level, maxLevel),
+		trait and ("    <font color='#%s'>%s</font>"):format((Config.TraitTierColors[trait.Tier] or WHITE):ToHex(), string.upper(trait.Name)) or "")
 	local function seconds(v)
 		local txt = ("%.2f"):format(v):gsub("0+$", ""):gsub("%.$", "")
 		return txt .. "s"
@@ -980,7 +1022,7 @@ local function selectUnit(slot)
 	if unit and currentState() == "Playing" and Config.Units[unit.Name] then
 		deselectTower()
 		selectedUnit, selectedUid, selectedSlot = unit.Name, unit.Id, slot
-		WorldView.setGhost(unit.Name, unit.Level)
+		WorldView.setGhost(unit.Name, unit.Level, Config.UnitMods(unit, profile.Artifacts))
 	end
 	updateHint()
 	refreshCards()
@@ -1027,7 +1069,7 @@ local function rebuildShop()
 	local parts = {}
 	for slot = 1, Config.LoadoutSlots do
 		local u = slotUnit(slot)
-		table.insert(parts, u and (u.Id .. ":" .. u.Level) or "-")
+		table.insert(parts, u and table.concat({ u.Id, u.Level, u.Trait or "", u.Artifact or "" }, ":") or "-")
 	end
 	local signature = table.concat(parts, ",")
 	if signature == shopSignature then
@@ -1044,7 +1086,7 @@ local function rebuildShop()
 		if u and Config.Units[u.Name] then
 			local name = u.Name
 			local unit = Config.Units[name]
-			local stats = Config.ScaledStats(name, 1, u.Level)
+			local stats = Config.ScaledStats(name, 1, u.Level, Config.UnitMods(u, profile.Artifacts))
 			local card = make("TextButton", {
 				Name = name,
 				LayoutOrder = slot,
@@ -1063,15 +1105,17 @@ local function rebuildShop()
 				TextSize = 16,
 				ZIndex = 3,
 			})
-			if unit.CanHitAir then
-				-- can hit Flying enemies (Config.EnemyTypes)
+			do
+				-- the unit's role (#63): GROUND / AIR / HYBRID, or FARM / SUPPORT / SUMMON
+				local role, roleColor = Config.RoleOf(name)
 				label(card, {
 					AnchorPoint = Vector2.new(1, 0),
 					Position = UDim2.new(1, -8, 0, 8),
-					Size = UDim2.fromOffset(40, 18),
-					Text = "AIR",
+					Size = UDim2.fromOffset(84, 18),
+					Text = role,
 					TextSize = 14,
-					TextColor3 = rgb(110, 200, 255),
+					TextColor3 = roleColor,
+					TextXAlignment = Enum.TextXAlignment.Right,
 					ZIndex = 3,
 				})
 			end
@@ -1216,6 +1260,12 @@ local function rewardsText(r)
 	for _, key in ipairs(Config.MaterialOrder) do
 		local n = r.Materials and r.Materials[key]
 		if n and n > 0 then table.insert(parts, "+" .. fmt(n) .. " " .. Config.Materials[key].Name) end
+	end
+	for _, a in ipairs(r.Artifacts or {}) do -- artifacts that dropped (#21)
+		table.insert(parts, ("%s %s artifact"):format(a.Rarity, Config.DescribeMods({ [a.Stat] = a.Value })))
+	end
+	for _, name in ipairs(r.Units or {}) do -- units the stage dropped (#25)
+		table.insert(parts, "NEW UNIT: " .. Config.DisplayName(name))
 	end
 	if #parts == 0 then return "NO REWARDS" end
 	local text = "REWARDS\n" .. table.concat(parts, "   ")
@@ -1643,15 +1693,18 @@ local function buildInventory()
 	})
 	local detailContent = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }, detail)
 	local detailPortrait = make("Frame", { Size = UDim2.new(1, 0, 0, 96), BackgroundTransparency = 1 }, detailContent)
+	-- one line of text that shrinks to stay inside the panel (long names, traits and abilities)
 	local function detailLine(y, size, color)
-		return label(detailContent, {
+		local line = label(detailContent, {
 			Position = UDim2.fromOffset(14, y),
 			Size = UDim2.new(1, -28, 0, size + 4),
 			Text = "",
-			TextSize = size,
+			TextScaled = true,
 			TextColor3 = color or WHITE,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
+		make("UITextSizeConstraint", { MaxTextSize = size, MinTextSize = 6 }, line)
+		return line
 	end
 	local dName = detailLine(98, 22)
 	local dSub = detailLine(124, 16, GOLD)
@@ -1668,12 +1721,13 @@ local function buildInventory()
 	local feed1Button = pixelButton(detailContent, "FEED 1", UDim2.fromOffset(108, 36), UDim2.new(0, 68, 0, 340), 16)
 	local feed10Button = pixelButton(detailContent, "FEED 10", UDim2.fromOffset(108, 36), UDim2.new(1, -68, 0, 340), 16)
 	local dEssence = label(detailContent, {
-		Position = UDim2.fromOffset(0, 360),
-		Size = UDim2.new(1, 0, 0, 16),
+		Position = UDim2.fromOffset(14, 360),
+		Size = UDim2.new(1, -28, 0, 16),
 		Text = "",
-		TextSize = 12,
+		TextScaled = true,
 		TextColor3 = TEXT_DIM,
 	})
+	make("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 6 }, dEssence)
 	local lockButton = pixelButton(detailContent, "LOCK", UDim2.fromOffset(108, 34), UDim2.new(0, 68, 0, 394), 16)
 	local sellButtonInv = pixelButton(detailContent, "SELL", UDim2.fromOffset(108, 34), UDim2.new(1, -68, 0, 394), 16, RED_BTN, RED_EDGE, WHITE)
 
@@ -1747,6 +1801,14 @@ local function buildInventory()
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		}, card)
 		makePortrait(card, name)
+		do
+			-- role tag (#63) and LIMITED tag (#25) in the card's top corners
+			local role, roleColor = Config.RoleOf(name)
+			label(card, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), Size = UDim2.fromOffset(80, 14), Text = role, TextSize = 12, TextColor3 = roleColor, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3 })
+			if Config.Units[name].Limited then
+				label(card, { Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(80, 14), Text = "LIMITED", TextSize = 12, TextColor3 = rgb(255, 110, 150), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
+			end
+		end
 		label(card, { Position = UDim2.fromOffset(0, 92), Size = UDim2.new(1, 0, 0, 22), Text = Config.DisplayName(name), TextSize = 18, TextColor3 = rarity.Color })
 		if instance then
 			label(card, {
@@ -1754,7 +1816,7 @@ local function buildInventory()
 				Text = ("LV %d/%d"):format(instance.Level, Config.MaxUnitLevel(name)),
 				TextSize = 16, TextColor3 = GOLD,
 			})
-			local stats = Config.ScaledStats(name, 1, instance.Level)
+			local stats = Config.ScaledStats(name, 1, instance.Level, Config.UnitMods(instance, profile.Artifacts))
 			label(card, { Position = UDim2.fromOffset(0, 136), Size = UDim2.new(1, 0, 0, 18), Text = Config.UnitSummary(name, stats), TextSize = 13, TextColor3 = TEXT_DIM })
 			local slot = loadoutSlotOf(instance.Id)
 			if slot then
@@ -1812,7 +1874,9 @@ local function buildInventory()
 		makePortrait(detailPortrait, name)
 		dName.Text = Config.DisplayName(name)
 		dName.TextColor3 = rarity.Color
-		dSub.Text = ("%s   LV %d/%d"):format(string.upper(Config.Units[name].Rarity or ""), u.Level, maxLevel)
+		local trait = Config.Traits[u.Trait or ""] -- TRAIT ROLL trait (#20)
+		dSub.Text = ("%s   LV %d/%d%s"):format(string.upper(Config.Units[name].Rarity or ""), u.Level, maxLevel,
+			trait and ("   " .. string.upper(trait.Name)) or "")
 
 		if u.Level >= maxLevel then
 			xpFill.Size = UDim2.fromScale(1, 1)
@@ -1823,8 +1887,9 @@ local function buildInventory()
 			xpText.Text = ("%s / %s XP"):format(fmt(u.XP or 0), fmt(need))
 		end
 
-		local stats = Config.ScaledStats(name, 1, u.Level)
-		local nextStats = u.Level < maxLevel and Config.ScaledStats(name, 1, u.Level + 1)
+		local mods = Config.UnitMods(u, profile.Artifacts)
+		local stats = Config.ScaledStats(name, 1, u.Level, mods)
+		local nextStats = u.Level < maxLevel and Config.ScaledStats(name, 1, u.Level + 1, mods)
 		if Config.UnitType(name) then
 			-- farms, buffers, summoners...: their own main stat instead of damage / range / speed
 			dDamage.Text = Config.UnitSummary(name, stats)
@@ -1847,7 +1912,7 @@ local function buildInventory()
 			dState.Text = "EQUIPPED IN SLOT " .. slot
 			dState.TextColor3 = GREEN
 		elseif sameType then
-			dState.Text = ("ANOTHER %s IS IN SLOT %d"):format(Config.DisplayName(name), sameType)
+			dState.Text = "SAME UNIT IN SLOT " .. sameType
 			dState.TextColor3 = GOLD
 		else
 			dState.Text = "NOT EQUIPPED"
@@ -1861,7 +1926,7 @@ local function buildInventory()
 		local canFeed = essence > 0 and u.Level < maxLevel
 		setButtonColor(feed1Button, canFeed and BTN or GREY_BTN)
 		setButtonColor(feed10Button, canFeed and BTN or GREY_BTN)
-		dEssence.Text = ("WISP ESSENCE x%s  (+%d XP EACH)"):format(fmt(essence), Config.Leveling.XpPerEssence)
+		dEssence.Text = ("ESSENCE x%s  (+%d XP EACH)"):format(fmt(essence), Config.Leveling.XpPerEssence)
 
 		lockButton.Text = u.Locked and "UNLOCK" or "LOCK"
 		local sellable = not u.Locked and not slot and not Config.Units[name].Unobtainable
@@ -2017,7 +2082,8 @@ end
 local inventoryDim, refreshInventory, closeInventory = buildInventory()
 
 -- PLAY: mode > map > stage > lobby (PlayMenu module next to this script)
--- UI helpers shared with the menu modules next to this script (BannerMenu, PlayMenu)
+-- UI helpers shared with the menu modules next to this script (BannerMenu, PlayMenu, DailyMenu, ShopMenu,
+-- TraitMenu, ArtifactMenu)
 local uiKit = {
 	Config = Config, Remote = Remote, player = player, popupGui = popupGui, PixelArt = PixelArt,
 	make = make, label = label, pixelButton = pixelButton, pixelPanel = pixelPanel,
@@ -2037,6 +2103,127 @@ end)
 waitingFor = "the PlayMenu module"
 local playMenu = require(script.Parent:WaitForChild("PlayMenu")).init(uiKit)
 
+-- DAILY (#29), SHOP (#22), TRAIT ROLL (#20) and ARTIFACTS (#21): one module each, opened from a column of
+-- buttons on the left of the main menu; QUESTS and INDEX on the right
+waitingFor = "the main menu screens (DailyMenu, ShopMenu, TraitMenu, ArtifactMenu, CodesMenu, QuestMenu, IndexMenu)"
+local menus = {
+	Daily = require(script.Parent:WaitForChild("DailyMenu")).init(uiKit),
+	Shop = require(script.Parent:WaitForChild("ShopMenu")).init(uiKit),
+	Traits = require(script.Parent:WaitForChild("TraitMenu")).init(uiKit),
+	Artifacts = require(script.Parent:WaitForChild("ArtifactMenu")).init(uiKit),
+	Codes = require(script.Parent:WaitForChild("CodesMenu")).init(uiKit),
+	Quests = require(script.Parent:WaitForChild("QuestMenu")).init(uiKit),
+	Index = require(script.Parent:WaitForChild("IndexMenu")).init(uiKit),
+}
+menus.Shop.setSummonOpener(function(bannerId) bannerMenu.open(bannerId) end)
+do
+	local MenuKit = require(script.Parent:WaitForChild("MenuKit"))
+	local root = menu:FindFirstChild("Scaled") -- the main menu's scaled layer (see scaledRoot)
+	-- each button: a colour strip, a pixel icon and its name: { text, menus key, icon, colour }
+	local entries = {
+		{ "DAILY", "Daily", "Calendar", rgb(232, 96, 96) },
+		{ "SHOP", "Shop", "Bag", GOLD },
+		{ "TRAIT ROLL", "Traits", "Dice", rgb(120, 200, 255) },
+		{ "ARTIFACTS", "Artifacts", "Ring", rgb(180, 110, 255) },
+		{ "CODES", "Codes", "Ticket", rgb(120, 232, 150) },
+		{ "QUESTS", "Quests", "Scroll", rgb(240, 222, 176), right = 1 }, -- right = its place in the right column
+		{ "INDEX", "Index", "Book", rgb(80, 170, 220), right = 2 },
+	}
+	menuFx.badges = {} -- [menus key] = the "!" shown while that screen has something to claim
+	for i, entry in ipairs(entries) do
+		local b = pixelButton(root, "", UDim2.fromOffset(250, 54), entry.right and UDim2.new(1, -149, 0.28, (entry.right - 1) * 62) or UDim2.new(0, 149, 0.28, (i - 1) * 62), 22)
+		make("Frame", { Position = UDim2.fromOffset(3, 7), Size = UDim2.new(0, 6, 1, -14), BackgroundColor3 = entry[4], BorderSizePixel = 0 }, b)
+		local icon = MenuKit.icon(entry[3], 4)
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.new(0, 18, 0.5, 0)
+		icon.Parent = b
+		local text = label(b, {
+			Position = UDim2.fromOffset(62, 14), Size = UDim2.new(1, -72, 1, -28), Text = entry[1], TextScaled = true,
+			TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left,
+		})
+		make("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 10 }, text)
+		b.MouseButton1Click:Connect(function() menus[entry[2]].open() end)
+		if menus[entry[2]].isClaimable then
+			-- a bobbing "!" while something can be claimed (menuFx.refreshBadges shows / hides it)
+			local badge = make("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(26, 26),
+				BackgroundColor3 = RED_BTN, BorderSizePixel = 0, Visible = false, ZIndex = 3,
+			}, b)
+			make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, badge)
+			label(badge, { Size = UDim2.fromScale(1, 1), Text = "!", TextSize = 20, ZIndex = 3 })
+			TweenService:Create(badge, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+				Position = UDim2.new(1, -4, 0, -2),
+			}):Play()
+			menuFx.badges[entry[2]] = badge
+		end
+	end
+	function menuFx.refreshBadges()
+		for key, badge in pairs(menuFx.badges) do badge.Visible = menus[key].isClaimable() end
+	end
+	-- the daily reward and the quests also change at midnight, without a profile update
+	task.spawn(function()
+		while true do
+			task.wait(5)
+			if menuGui.Enabled then menuFx.refreshBadges() end
+		end
+	end)
+
+	-- Gems and Gold chips (top-right)
+	local _, gemsText = MenuKit.chip(uiKit, menuCurrency, "Gem", UDim2.fromOffset(0, 0), UDim2.fromOffset(156, 36), 3, 22, rgb(120, 220, 255))
+	local _, goldText = MenuKit.chip(uiKit, menuCurrency, "Gold", UDim2.fromOffset(168, 0), UDim2.fromOffset(156, 36), 3, 22, Config.GoldColor)
+	function menuFx.setCurrency(p)
+		gemsText.Text = fmt(p.Gems or 0)
+		goldText.Text = fmt(p.Gold or 0)
+	end
+	-- VIP gamepass: a gold tag under the currencies
+	local vipTag = label(menuCurrency, {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, 6), Size = UDim2.fromOffset(120, 22),
+		Text = "VIP", TextSize = 20, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right,
+		Visible = player:GetAttribute("Pass_VIP") == true,
+	})
+	player:GetAttributeChangedSignal("Pass_VIP"):Connect(function()
+		vipTag.Visible = player:GetAttribute("Pass_VIP") == true
+	end)
+
+	-- the equipped units stand on the grass, three on each side, facing the middle, and bob a little
+	local heroes = menu:FindFirstChild("Heroes")
+	local SPOTS = { 0.07, 0.16, 0.25, 0.75, 0.84, 0.93 } -- where each loadout slot stands (share of the width)
+	local shown = nil -- what is on screen now, so a profile update that changes nothing doesn't rebuild it
+	function menuFx.refreshHeroes()
+		local size = menu.AbsoluteSize
+		local names = {}
+		for slot = 1, #SPOTS do
+			local unit = slotUnit(slot)
+			names[slot] = (unit and Config.Units[unit.Name]) and unit.Name or ""
+		end
+		local key = table.concat(names, "|") .. ("|%dx%d"):format(size.X, size.Y)
+		if key == shown then return end
+		shown = key
+		heroes:ClearAllChildren()
+		if size.X < 10 then return end
+		local height = math.clamp(size.Y * 0.16, 48, 120)
+		for slot, name in ipairs(names) do
+			if name ~= "" then
+				local x = SPOTS[slot]
+				local feet = (slot % 2 == 0) and 0.93 or 0.9
+				local w, h = PixelArt.size(name)
+				local px = height / h
+				local holder = make("Frame", {
+					AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(x, feet),
+					Size = UDim2.fromOffset(w * px, h * px), BackgroundTransparency = 1,
+				}, heroes)
+				local scaler = make("Frame", { Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1 }, holder)
+				make("UIScale", { Scale = px }, scaler)
+				PixelArt.sprite(name, { flip = x > 0.5 }).Parent = scaler
+				TweenService:Create(holder, TweenInfo.new(0.8 + slot * 0.09, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+					Position = UDim2.new(x, 0, feet, -5),
+				}):Play()
+			end
+		end
+	end
+	menu:GetPropertyChangedSignal("AbsoluteSize"):Connect(menuFx.refreshHeroes)
+end
+
 waitingFor = "loading the UI"
 
 -- saved data from the server
@@ -2047,9 +2234,18 @@ local function applyProfile(p)
 		WorldView.setAlwaysHealthBars(alwaysHealthBars)
 		refreshHealthBarsButton()
 	end
-	menuCurrency.Text = ('<font color="#78DCFF">GEMS %s</font>   <font color="#FFC43C">GOLD %s</font>'):format(fmt(p.Gems or 0), fmt(p.Gold or 0))
+	menuFx.setCurrency(p)
+	menuFx.refreshHeroes()
 	playMenu.setProfile(p)
 	bannerMenu.setProfile(p)
+	for _, m in pairs(menus) do m.setProfile(p) end
+	menuFx.refreshBadges()
+	-- the daily reward pops up the first time the player is in the main menu on a day it's still unclaimed
+	-- (and when it doesn't, the Starter Pack offer for players who have cleared their first stage)
+	if currentState() == "Menu" and not IS_MATCH_PLACE then
+		menus.Daily.openIfClaimable()
+		if not menus.Daily.isOpen() then menus.Shop.offerStarter() end
+	end
 	rebuildShop()
 	if inventoryDim.Visible then refreshInventory() end
 end
@@ -2087,7 +2283,10 @@ local function refreshState()
 	hudGui.Enabled = state ~= "Menu"
 	if state ~= "Menu" then closeInventory() end
 	playMenu.onState(state)
-	if state ~= "Menu" then bannerMenu.close() end
+	if state ~= "Menu" then
+		bannerMenu.close()
+		for _, m in pairs(menus) do m.close() end
+	end
 	if state == "Playing" then lastRewards = nil end
 	showResult(state)
 	if state ~= "Playing" then
@@ -2141,7 +2340,12 @@ speedButton.MouseButton1Click:Connect(function()
 	local speed = workspace:GetAttribute("GameSpeed") or 1
 	local options = Config.SpeedOptions
 	local idx = table.find(options, speed) or 1
-	Remote.SetSpeed:FireServer(options[idx % #options + 1])
+	local nextSpeed = options[idx % #options + 1]
+	if not Config.SpeedAllowed(nextSpeed, player) then -- x3 needs the x3 Speed gamepass
+		notify(("x%d speed needs the x3 Speed pass (SHOP)"):format(nextSpeed))
+		nextSpeed = options[1]
+	end
+	Remote.SetSpeed:FireServer(nextSpeed)
 end)
 autoSkipButton.MouseButton1Click:Connect(function()
 	Remote.SetAutoSkip:FireServer(not player:GetAttribute("VoteAutoSkip"))
@@ -2173,7 +2377,7 @@ RunService.RenderStepped:Connect(function()
 	end
 	local pos = WorldView.screenToWorld(screenPos)
 	local unit = Config.Units[selectedUnit]
-	local canPlace = Config.CanPlace(pos, towersFolder)
+	local canPlace = Config.CanPlace(pos, towersFolder, selectedUnit)
 	local affordable = (player:GetAttribute("Money") or 0) >= unit.Cost
 	WorldView.updateGhost(pos, canPlace and affordable)
 	setPlaceReady(canPlace and affordable)

@@ -49,6 +49,7 @@ local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
 local RateLimit = require(script.Parent:WaitForChild("RateLimit"))
 local Lobby = require(script.Parent:WaitForChild("Lobby"))
 PlayerData.init(remotes)
+require(script.Parent:WaitForChild("Shop")).init(PlayerData) -- Robux purchases and gamepasses
 
 -- ===== Host & votes =====
 -- The host is the player who has been in the server the longest (workspace.HostId). Only the host
@@ -192,14 +193,28 @@ if workspace.StreamingEnabled then
 		.. "otherwise clients don't see the path, units or enemies.")
 end
 
-local path = USE_TELEPORT and {} or Config.GetPath() -- the Lobby has no map
-if not USE_TELEPORT and #path < 2 then
-	warn("GameServer: Workspace.Waypoints needs at least 2 parts named 1, 2, 3... (is this place synced with Rojo?)")
-end
--- pathAt[i] = studs along the path at waypoint i (enemy Dist uses the same measure)
+-- The path of the current map (Config.Maps): waypoints, pathAt[i] = studs along the path at waypoint i
+-- (enemy Dist uses the same measure) and its length. loadPath switches map when a stage starts;
+-- workspace.MapId tells the clients which map to draw.
+local path = {}
 local pathAt = { 0 }
-for i = 2, #path do pathAt[i] = pathAt[i - 1] + (path[i] - path[i - 1]).Magnitude end
-local pathLength = pathAt[#path] or 0
+local pathLength = 0
+local function loadPath(mapId)
+	Config.SetMap(mapId)
+	table.clear(path)
+	table.move(Config.GetPath(), 1, #Config.GetPath(), 1, path)
+	table.clear(pathAt)
+	pathAt[1] = 0
+	for i = 2, #path do pathAt[i] = pathAt[i - 1] + (path[i] - path[i - 1]).Magnitude end
+	pathLength = pathAt[#path] or 0
+	workspace:SetAttribute("MapId", Config.CurrentMap)
+end
+if not USE_TELEPORT then -- the Lobby has no map
+	loadPath(Config.Stages[Config.DefaultStage].Map)
+	if #path < 2 then
+		warn("GameServer: the map has no path (Config.Maps[...].Path needs at least 2 points)")
+	end
+end
 
 -- the point `dist` studs along the path
 local function pathPoint(dist)
@@ -243,6 +258,7 @@ local matchRequested = false -- set when the host presses START MATCH during the
 local skipRequested = false  -- set when everyone in the match agreed to skip the wave
 local autoSkipReady = false  -- the wave reached its auto-skip point: players with Auto Skip ON count as skipping
 local session = 0         -- changes every new game so old round loops stop themselves
+local debugRound = nil    -- Studio debug commands: the round the next round start jumps to
 local stageTime = 0       -- real seconds spent on this stage
 local stageSyncTimer = 0
 local function publishStage()
@@ -519,7 +535,8 @@ local function spawnEnemy(tier, isBoss, round, bossHealth, typeName)
 	lastSpawned = entry
 end
 
-local function damageEnemy(enemy, damage, owner)
+-- moneyBonus = extra share of the money these pops pay (Greedy trait / Money artifact of the unit that hit)
+local function damageEnemy(enemy, damage, owner, moneyBonus)
 	if enemy.Dead then return end
 	-- Shielded: the shield takes the damage first (and pays no money)
 	if (enemy.Shield or 0) > 0 then
@@ -534,7 +551,7 @@ local function damageEnemy(enemy, damage, owner)
 	enemy.Health -= damage
 	local pops = math.floor(enemy.Carry + 1e-6)
 	enemy.Carry -= pops
-	giveTeamMoney(pops * Config.RewardPerPop, "Pops") -- shared: every player in the match is paid
+	giveTeamMoney(pops * Config.RewardPerPop * (1 + (moneyBonus or 0)), "Pops") -- shared: every player in the match is paid
 	if enemy.Health <= 1e-6 then
 		enemy.Dead = true
 		stageKills += 1
@@ -560,9 +577,10 @@ local marching = {}
 -- ===== Status effects (Refine abilities) =====
 -- Burn and Slow last in game time, so x2 / x3 speed also speeds them up.
 local function publishStatus(e)
+	-- the Status attribute is a comma list of the active Config.StatusEffects keys, in Config.StatusOrder
 	local burning = (e.BurnUntil or 0) > gameTime
 	local slowed = (e.SlowUntil or 0) > gameTime
-	local status = (burning and slowed and "BurnSlow") or (burning and "Burn") or (slowed and "Slow") or ""
+	local status = (burning and slowed and "Burn,Slow") or (burning and "Burn") or (slowed and "Slow") or ""
 	if status ~= e.Status then
 		e.Status = status
 		e.Part:SetAttribute("Status", status)
@@ -578,7 +596,13 @@ local function applyAbility(e, ability, owner)
 			e.BurnOwner = owner
 		end
 		e.BurnUntil = math.max(e.BurnUntil or 0, gameTime + ability.Duration)
-	elseif ability.Kind == "Slow" and not e.Boss then
+	elseif ability.Kind == "Slow" and e.Boss then
+		-- the boss can't be slowed: tell the clients (they pop "SLOW IMMUNE"), at most every 1.5 s
+		if gameTime - (e.ImmuneAt or -math.huge) >= 1.5 then
+			e.ImmuneAt = gameTime
+			e.Part:SetAttribute("SlowImmune", (e.Part:GetAttribute("SlowImmune") or 0) + 1)
+		end
+	elseif ability.Kind == "Slow" then
 		if (e.SlowUntil or 0) <= gameTime or ability.Pct >= (e.SlowPct or 0) then
 			e.SlowPct = math.clamp(ability.Pct, 0, 0.9)
 		end
@@ -719,17 +743,21 @@ local function updateSummons(dt)
 	end
 end
 
--- the strongest Buffer bonus reaching tower t (0.2 = +20% damage); buffs don't stack
+-- The Buffer bonus reaching tower t (0.2 = +20% damage). Copies of the same Buffer unit don't stack
+-- (the strongest one counts); different Buffer units add up (#63).
+local bestBuff = {}
 local function buffFor(t, buffers)
-	local best = 0
+	table.clear(bestBuff)
 	local p = t.Root.Position
 	for _, b in ipairs(buffers) do
-		if b ~= t and b.Stats.Buff > best then
+		if b ~= t and (b.Stats.Buff or 0) > (bestBuff[b.UnitName] or 0) then
 			local q = b.Root.Position
-			if Vector2.new(p.X - q.X, p.Z - q.Z).Magnitude <= b.Stats.Range then best = b.Stats.Buff end
+			if Vector2.new(p.X - q.X, p.Z - q.Z).Magnitude <= b.Stats.Range then bestBuff[b.UnitName] = b.Stats.Buff end
 		end
 	end
-	return best
+	local total = 0
+	for _, buff in pairs(bestBuff) do total += buff end
+	return total
 end
 
 -- Farm units pay their owner when a wave ends (called when the next round starts)
@@ -737,6 +765,9 @@ local function payFarms()
 	for _, t in ipairs(towers) do
 		if t.Type == "Farm" and t.Model.Parent and t.Owner:GetAttribute("InMatch") then
 			giveMoney(t.Owner, t.Stats.Income or 0, "Farm")
+			-- clients pop "+$N" over the farm when Paid changes
+			t.Model:SetAttribute("PaidAmount", t.Stats.Income or 0)
+			t.Model:SetAttribute("Paid", (t.Model:GetAttribute("Paid") or 0) + 1)
 		end
 	end
 end
@@ -761,8 +792,8 @@ local function updateTowers()
 		local t = towers[i]
 		if not t.Model.Parent then
 			table.remove(towers, i)
-		elseif t.Type == "Farm" or t.Type == "Buffer" then
-			continue -- no attack (see payFarms / buffFor)
+		elseif t.Type == "Farm" or (t.Type == "Buffer" and (t.Stats.Damage or 0) <= 0) then
+			continue -- no attack (see payFarms / buffFor); a Buffer with Damage attacks further down
 		elseif t.Type == "Summoner" then
 			if gameTime - t.Last >= t.Stats.Cooldown then
 				t.Last = gameTime
@@ -807,10 +838,12 @@ local function updateTowers()
 				best.Pending += damage -- only the target counts against overkill
 				local attack = t.Attack
 				table.insert(pendingHits, {
-					Enemy = best, Damage = damage, Ability = t.Stats.Ability,
+					Enemy = best, Damage = damage, Ability = t.Stats.Ability, Money = t.Stats.Money,
 					Owner = t.Owner, Due = now + Config.ShotTravel,
 					Attack = attack, Origin = o2, Aim = Vector2.new(targetPos.X, targetPos.Z), Range = t.Stats.Range,
 					CanHitAir = t.CanHitAir,
+					-- an anti-air specialist (Targets = "Air") deals less damage to ground enemies
+					GroundMult = t.Targets == "Air" and Config.AirGroundDamage or nil,
 				})
 				-- clients draw the shot; area attacks also get their shape
 				local shape = nil
@@ -899,7 +932,9 @@ local function updateHits()
 			h.Enemy.Pending = math.max(0, h.Enemy.Pending - h.Damage)
 			for _, v in ipairs(victimsOf(h)) do
 				if not v.Enemy.Dead then
-					damageEnemy(v.Enemy, h.Damage * v.Mult, h.Owner)
+					local mult = v.Mult
+					if h.GroundMult and not v.Enemy.Flying then mult *= h.GroundMult end
+					damageEnemy(v.Enemy, h.Damage * mult, h.Owner, h.Money)
 					applyAbility(v.Enemy, h.Ability, h.Owner)
 				end
 			end
@@ -937,6 +972,14 @@ local function createTower(player, unitName, pos, instance)
 	-- the copy's account level (kept between stages); scales damage and range, see Config.ScaledStats
 	local unitLevel = instance and instance.Level or 1
 	model:SetAttribute("UnitLevel", unitLevel)
+	-- trait + artifact bonuses of this copy (clients read them back with Config.ModsOfModel)
+	local profile = PlayerData.Get(player)
+	local mods = Config.UnitMods(instance, profile and profile.Artifacts)
+	model:SetAttribute("ModDamage", mods.Damage)
+	model:SetAttribute("ModRange", mods.Range)
+	model:SetAttribute("ModSpeed", mods.Speed)
+	model:SetAttribute("ModMoney", mods.Money)
+	model:SetAttribute("Trait", instance and instance.Trait or "")
 
 	model.Parent = towersFolder
 	local entry = {
@@ -944,10 +987,12 @@ local function createTower(player, unitName, pos, instance)
 		Root = root,
 		UnitName = unitName,
 		Level = 1,
-		Stats = Config.ScaledStats(unitName, 1, unitLevel),
+		Stats = Config.ScaledStats(unitName, 1, unitLevel, mods),
+		Mods = mods,
 		Attack = Config.AttackOf(unitName, 1), -- shape of the attack (Single / Splash / Line / Cone / Circle)
 		UnitLevel = unitLevel,
-		CanHitAir = unit.CanHitAir == true, -- can it hit Flying enemies
+		Targets = Config.TargetsOf(unitName), -- "Ground", "Air" or "Both"
+		CanHitAir = Config.CanHitAir(unitName), -- can it hit Flying enemies
 		Type = unit.Type,                     -- nil (attacks), "Farm", "Buffer", "Summoner" or "Wipe"
 		BeamColor = unit.BeamColor,
 		Last = -math.huge,
@@ -992,7 +1037,7 @@ placeTowerRemote.OnServerInvoke = function(player, unitId, pos)
 	if placedOfUnit >= limit then
 		return false, ("Only %d %s allowed"):format(limit, unitName)
 	end
-	local ok, reason = Config.CanPlace(pos, towersFolder)
+	local ok, reason = Config.CanPlace(pos, towersFolder, unitName)
 	if not ok then return false, reason end
 	player:SetAttribute("Money", money - unit.Cost)
 	createTower(player, unitName, pos, instance)
@@ -1018,7 +1063,7 @@ upgradeTowerRemote.OnServerInvoke = function(player, model, all)
 		player:SetAttribute("Money", money - nextStats.Cost)
 		t.Level += 1
 		t.Spent += nextStats.Cost
-		t.Stats = Config.ScaledStats(t.UnitName, t.Level, t.UnitLevel)
+		t.Stats = Config.ScaledStats(t.UnitName, t.Level, t.UnitLevel, t.Mods)
 		t.Attack = Config.AttackOf(t.UnitName, t.Level)
 		bought += 1
 		if all ~= true then break end
@@ -1101,6 +1146,7 @@ local function startGame(stageId, members, host)
 	local rules = stage.Rules or {}
 	local difficulty = Config.Difficulties[stage.Difficulty] or Config.Difficulties.Normal
 	currentStage = stageId
+	loadPath(stage.Map) -- this stage's map: path and hills
 	stageStartMoney = rules.StartMoney or Config.StartMoney
 	stageHealthMult = difficulty.Health * (rules.EnemyHealth or 1)
 	stageSpeedMult = difficulty.Speed * (rules.EnemySpeed or 1)
@@ -1144,7 +1190,7 @@ local function startGame(stageId, members, host)
 	-- Spawns one round's enemies, spread over at most Config.MaxSpawnTime seconds.
 	-- Returns a progress table so the round timer can watch how many have appeared.
 	local function spawnRound(r)
-		local count = math.floor(Config.EnemiesBase + r * Config.EnemiesPerRound + 0.5)
+		local count = math.floor(Config.EnemiesBase + (r - 1) * Config.EnemiesPerRound + 0.5)
 		if rules.EscortShare then count = math.max(1, math.floor(count * rules.EscortShare)) end -- Raid: small escort
 		-- stronger enemy types appear about twice as fast now that there are half as many rounds
 		local maxTier = math.min(Config.MaxTier, 1 + math.floor((2 * r - 1) / 3))
@@ -1201,6 +1247,10 @@ local function startGame(stageId, members, host)
 		local r = 0
 		while total == 0 or r < total do
 			r += 1
+			if debugRound then -- Studio debug command "round" / "boss": jump straight to that round
+				r = total > 0 and math.clamp(debugRound, 1, total) or math.max(1, debugRound)
+				debugRound = nil
+			end
 			workspace:SetAttribute("Round", r)
 			skipRequested = false
 			autoSkipReady = false
@@ -1496,6 +1546,7 @@ setSpeedRemote.OnServerEvent:Connect(function(player, speed)
 	if not hostRequest(player, "SetSpeed") then return end
 	if workspace:GetAttribute("State") ~= "Playing" then return end
 	if not table.find(Config.SpeedOptions, speed) then return end
+	if not Config.SpeedAllowed(speed, player) then return end -- x3 needs the x3 Speed gamepass
 	publishStage()
 	workspace:SetAttribute("GameSpeed", speed)
 end)
@@ -1568,6 +1619,40 @@ if IS_MATCH_PLACE then
 	end)
 end
 
+-- Studio-only debug commands (#34): chat commands and the ServerStorage.Debug BindableFunction
+if RunService:IsStudio() then
+	require(script.Parent:WaitForChild("Debug")).init(PlayerData, {
+		-- jumps to round n when the current wave is skipped (now); nil when no stage is running
+		SetRound = function(n)
+			if workspace:GetAttribute("State") ~= "Playing" then return false, "No stage is running" end
+			if workspace:GetAttribute("Phase") == "Prep" then matchRequested = true end
+			debugRound = n
+			skipRequested = true
+			return true
+		end,
+		-- the round the boss of the running stage appears on (nil = none)
+		BossRound = function()
+			local stage = Config.Stages[currentStage]
+			local from = workspace:GetAttribute("Round") or 0
+			for r = from + 1, from + 200 do
+				if bossFor(stage, r) then return r end
+				if stage.Rounds > 0 and r >= stage.Rounds then break end
+			end
+			return nil
+		end,
+		Economy = printEconomy,
+		-- ends whatever is running and starts stage `stageId` with everyone in the server
+		StartStage = function(stageId)
+			if not Config.Stages[stageId] then return false, "Unknown stage" end
+			if USE_TELEPORT then return false, "The Lobby place has no map: run this in the Match place" end
+			goToMenu()
+			startGame(stageId, Players:GetPlayers(), Players:GetPlayers()[1])
+			return true
+		end,
+		GiveMoney = function(player, amount) giveMoney(player, amount, "Debug") end,
+	})
+end
+
 -- Studio check of the summon banners (Config.DebugSummonSim): real numbers vs the config
 if RunService:IsStudio() and Config.DebugSummonSim then
 	task.spawn(function()
@@ -1581,7 +1666,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if workspace:GetAttribute("State") ~= "Playing" then return end
 	if workspace:GetAttribute("Phase") ~= "Match" then return end
 	local speed = workspace:GetAttribute("GameSpeed") or 1
-	local gdt = dt * speed
+	local gdt = dt * speed * (Config.TimeScale or 1) -- the whole game runs a bit slower than real time
 	gameTime += gdt
 	lastGdt = gdt
 	stageTime += dt -- the stage timer is real time (not affected by x2 / x3)

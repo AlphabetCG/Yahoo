@@ -115,7 +115,8 @@ function BannerMenu.init(ui)
 			line(("%s   %s"):format(string.upper(row.Rarity), percent(row.Chance)), Config.Rarities[row.Rarity].Color, 18)
 			for _, u in ipairs(row.Units) do
 				local featured = banner.Featured and banner.Featured[row.Rarity] == u.Name
-				line(("    %s%s   %s"):format(Config.DisplayName(u.Name), featured and " (RATE UP)" or "", percent(u.Chance)), C.WHITE, 14)
+				local limited = Config.Units[u.Name] and Config.Units[u.Name].Limited
+				line(("    %s%s%s   %s"):format(Config.DisplayName(u.Name), limited and " (LIMITED)" or "", featured and " (RATE UP)" or "", percent(u.Chance)), C.WHITE, 14)
 			end
 		end
 		for rarity, limit in pairs(banner.Pity or {}) do
@@ -169,7 +170,9 @@ function BannerMenu.init(ui)
 		if featuredName then
 			sprite(art, featuredName, 6, UDim2.new(0, 120, 0, 150))
 			label(art, {
-				Position = UDim2.fromOffset(230, 96), Size = UDim2.fromOffset(290, 30), Text = "RATE UP", TextSize = 18,
+				Position = UDim2.fromOffset(230, 96), Size = UDim2.fromOffset(290, 30), TextSize = 18,
+				-- a Limited unit (#25) only drops while this banner is on (the countdown is above)
+				Text = Config.Units[featuredName].Limited and "LIMITED  -  RATE UP" or "RATE UP",
 				TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left,
 			})
 			label(art, {
@@ -217,10 +220,13 @@ function BannerMenu.init(ui)
 
 		-- pull buttons
 		local gems = profile and profile.Gems or 0
-		local one = pixelButton(body, ("x1   %s GEMS"):format(fmt(banner.Cost)), UDim2.fromOffset(250, 64), UDim2.new(0, 130, 0, 370), 22, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
-		local ten = pixelButton(body, ("x10   %s GEMS"):format(fmt(banner.Cost10)), UDim2.fromOffset(250, 64), UDim2.new(1, -130, 0, 370), 22, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
-		setButtonColor(one, gems >= banner.Cost and C.GREEN_BTN or C.GREY_BTN)
-		setButtonColor(ten, gems >= banner.Cost10 and C.GREEN_BTN or C.GREY_BTN)
+		-- VIP pays less (Config.SummonCost; the server charges the same)
+		local vip = ui.player:GetAttribute("Pass_VIP") == true
+		local cost1, cost10 = Config.SummonCost(bannerId, 1, vip), Config.SummonCost(bannerId, 10, vip)
+		local one = pixelButton(body, ("x1   %s GEMS"):format(fmt(cost1)), UDim2.fromOffset(250, 64), UDim2.new(0, 130, 0, 370), 22, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
+		local ten = pixelButton(body, ("x10   %s GEMS"):format(fmt(cost10)), UDim2.fromOffset(250, 64), UDim2.new(1, -130, 0, 370), 22, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
+		setButtonColor(one, gems >= cost1 and C.GREEN_BTN or C.GREY_BTN)
+		setButtonColor(ten, gems >= cost10 and C.GREEN_BTN or C.GREY_BTN)
 		one.MouseButton1Click:Connect(function() pull(bannerId, 1) end)
 		ten.MouseButton1Click:Connect(function() pull(bannerId, 10) end)
 	end

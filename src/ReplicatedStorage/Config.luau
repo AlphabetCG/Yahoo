@@ -12,21 +12,22 @@ Config.RoundBonus = 160        -- money for reaching round 2 (each following rou
 Config.RoundBonusStep = 30     -- (solo full clear: about 13,200 money in total = 2.6 maxed Herobrines)
 Config.DebugEconomy = false    -- print every player's income by source (start / pops / round bonus / refunds) when a stage ends
 Config.PrepTime = 60           -- seconds of preparation before the match starts (players can also press START MATCH)
-Config.MaxSpawnTime = 36       -- a wave spawns all of its enemies within this many seconds (x1 speed); big waves spawn faster
-Config.EnemiesBase = 6         -- enemies in a wave = EnemiesBase + round * EnemiesPerRound (rounded)
-Config.EnemiesPerRound = 3.2   -- (54 enemies in round 15; fewer but tougher, see HpPerRound)
+Config.MaxSpawnTime = 50       -- a wave spawns all of its enemies within this many seconds (x1 speed); big waves spawn faster
+Config.EnemiesBase = 5         -- enemies in a wave = EnemiesBase + (round - 1) * EnemiesPerRound
+Config.EnemiesPerRound = 3     -- (5 in round 1, 8 in round 2 ... 47 in round 15)
 Config.HpPerRound = 0.09       -- enemy health = Tiers[tier].HP * (1 + HpPerRound * (round - 1))
 Config.SkipSpawnMin = 0.6       -- AUTO SKIP ON: the next round starts once this share of the wave has appeared
 Config.SkipSpawnMax = 0.7       -- (a random value between Min and Max is picked every round)
 Config.WaveClearTime = 20       -- AUTO SKIP OFF: after the last enemy of a wave appears, the next round starts
                                 -- when this many seconds (game time) have passed or every enemy is gone
 Config.AutoSkipDefault = true   -- AUTO SKIP on/off when the game loads (players can toggle it in game)
-Config.SpawnInterval = 1.6     -- seconds between enemies (bigger = slower spawning)
+Config.SpawnInterval = 2.2     -- seconds between enemies (bigger = slower spawning)
 Config.EnemySpacing = 6        -- studs between two enemies: they walk the path center in single file,
                                -- a faster one queues behind a slower one, and spawning waits for room
 Config.SpawnGrace = 0.1        -- real seconds a new enemy stays untargetable, so clients have drawn it before units shoot it
 Config.ShotTravel = 0.12       -- real seconds a shot takes to land; damage is applied when the bolt arrives
 Config.SpeedOptions = { 1, 2, 3 } -- game speed choices (x1, x2, x3)
+Config.TimeScale = 0.8         -- the whole game runs at this speed (x1 = 80 %): enemies, attacks, spawning, timers in game time
 Config.SellRefund = 0.5        -- selling a unit returns this share of everything spent on it
 Config.TargetModes = { "First", "Last", "Strongest", "Weakest", "Closest", "None" }
 
@@ -71,10 +72,13 @@ Config.Modes = {
 	Raid = { Name = "Raid", Color = Color3.fromRGB(240, 70, 80), Desc = "A boss every round, each one tougher than the last." },
 }
 
--- Map = which path (Workspace folder of numbered parts) the stage is played on
-Config.MapOrder = { "Meadow" }
+-- Map = the path and hills a stage is played on. Each map has its own Path and Hills (set further
+-- down, see "Maps: paths and hills"); Ground = the colour of its grass. Config.SetMap(mapId) makes a
+-- map the current one (the server does it when a stage starts, clients when workspace.MapId changes).
+Config.MapOrder = { "Meadow", "Grove" }
 Config.Maps = {
 	Meadow = { Name = "Sunny Meadow", Waypoints = "Waypoints", Color = Color3.fromRGB(110, 190, 80) },
+	Grove = { Name = "Twilight Grove", Color = Color3.fromRGB(80, 150, 130), Ground = Color3.fromRGB(70, 140, 104) },
 }
 
 -- Difficulty multiplies enemy health / speed and the stage rewards
@@ -104,6 +108,13 @@ Config.Stages = {
 		Rules = { StartMoney = 300 }, Rewards = 1.3 },
 	Raid_Meadow_1 = { Mode = "Raid", Map = "Meadow", Order = 1, Name = "Wisp King Raid", Difficulty = "Hard", Rounds = 5,
 		Rules = { BossEvery = 1, BossHealth = 0.6, EscortShare = 0.3 }, Rewards = 1.6 },
+	-- Twilight Grove: the second map (its own path and hills). UnitDrops = { Unit = chance } on a clear (#25)
+	Story_Grove_1 = { Mode = "Story", Map = "Grove", Order = 1, Name = "Stage 1", Difficulty = "Normal", Rounds = 15, Rewards = 1.2 },
+	Story_Grove_2 = { Mode = "Story", Map = "Grove", Order = 2, Name = "Stage 2", Difficulty = "Hard", Rounds = 15, Rewards = 1.2 },
+	Story_Grove_3 = { Mode = "Story", Map = "Grove", Order = 3, Name = "Stage 3", Difficulty = "Nightmare", Rounds = 15, Rewards = 1.2,
+		UnitDrops = { EclipseKnight = 0.01 } },
+	Infinite_Grove = { Mode = "Infinite", Map = "Grove", Order = 1, Name = "Endless", Difficulty = "Normal", Rounds = 0,
+		Rules = { BossEvery = 10 } },
 }
 Config.DefaultStage = "Story_Meadow_1"
 
@@ -140,7 +151,36 @@ Config.PathTop = 0.4
 Config.PathWidth = 10
 Config.TowerSpacing = 6        -- minimum distance between two units
 Config.DefaultPlaceLimit = 3   -- each unit can be on the map at most this many times per player (a unit can set its own PlaceLimit)
-Config.Bounds = { MinX = -78, MaxX = 78, MinZ = -42, MaxZ = 42 }
+Config.Bounds = { MinX = -116, MaxX = 116, MinZ = -42, MaxZ = 42 }
+
+-- The enemy path (X, Z in studs), from the cave to the castle. When this is set it replaces the parts in
+-- Workspace.Waypoints (which only the old, shorter map used). About 550 studs long.
+Config.Path = {
+	{ -110, -28 }, { -80, -28 }, { -80, 20 }, { -52, 20 }, { -52, -28 }, { -22, -28 }, { -22, 28 }, { 8, 28 },
+	{ 8, -28 }, { 38, -28 }, { 38, 20 }, { 66, 20 }, { 66, -28 }, { 94, -28 }, { 94, 0 }, { 112, 0 },
+}
+
+-- Hills: raised spots (X, Z, Radius in studs) where only units that can hit Flying enemies (Targets
+-- "Air" or "Both") may stand. Every other unit can't be placed on them.
+Config.Hills = {
+	{ X = -37, Z = 0, Radius = 7 },
+	{ X = 23, Z = 0, Radius = 7 },
+	{ X = 80, Z = -10, Radius = 6 },
+}
+
+-- Maps: paths and hills. Config.Path / Config.Hills above belong to Sunny Meadow; the other maps set
+-- theirs here. Config.Path and Config.Hills always point at the CURRENT map's (Config.SetMap).
+Config.Maps.Meadow.Path, Config.Maps.Meadow.Hills = Config.Path, Config.Hills
+Config.Maps.Grove.Path = {
+	{ -110, 30 }, { -70, 30 }, { -70, -30 }, { -30, -30 }, { -30, 10 }, { 10, 10 },
+	{ 10, -30 }, { 50, -30 }, { 50, 30 }, { 90, 30 }, { 90, -5 }, { 112, -5 },
+}
+Config.Maps.Grove.Hills = {
+	{ X = -50, Z = 0, Radius = 7 },
+	{ X = 30, Z = -10, Radius = 6 },
+	{ X = 70, Z = 0, Radius = 6 },
+}
+Config.CurrentMap = "Meadow"
 
 -- ===== Units (towers) =====
 -- Each name must match a sprite in ReplicatedStorage.PixelArt.
@@ -151,7 +191,11 @@ Config.Bounds = { MinX = -78, MaxX = 78, MinZ = -42, MaxZ = 42 }
 --     { Kind = "Burn", Dps = n, Duration = s }  damage over time (money is paid for burn damage too)
 --     { Kind = "Slow", Pct = 0.3, Duration = s } walks Pct slower (the line behind it slows down too)
 -- PlaceLimit = optional: overrides Config.DefaultPlaceLimit for this unit (copies on the map per player).
--- CanHitAir = true: the unit can hit Flying enemies (see Config.EnemyTypes).
+-- Targets = what the unit can hit (#63): "Ground" (default), "Both" (a Hybrid: ground and Flying enemies)
+--   or "Air" (an anti-air specialist: full damage to Flying enemies, Config.AirGroundDamage of it to
+--   ground enemies). Units that can hit Flying enemies may stand on hills. See Config.TargetsOf / RoleOf.
+-- Projectile = how its shot is drawn (#47): "Bolt" (default), "Beam", "Kunai", "Fist" or "SlashArc".
+-- Limited = true: only drops from a banner that features it (and from stages with UnitDrops).
 -- Attack = optional attack shape, on the unit or on an upgrade level (a level keeps the shape of the
 --   closest level below it that sets one). Without it the unit hits one enemy ("Single").
 --     { Kind = "Splash", Radius = 6, SplashPct = 0.5 }  the target + everyone within Radius studs of it (SplashPct damage)
@@ -169,10 +213,10 @@ Config.Bounds = { MinX = -78, MaxX = 78, MinZ = -42, MaxZ = 42 }
 --   Draw the character facing RIGHT (it is mirrored when it faces left). Use a transparent PNG and
 --   make FrameSize an exact multiple of Size (e.g. 4x) so the pixels stay sharp.
 --   The units below use unitImage: their PNGs are in assets/units/, the ids in Config.UnitImages.
--- Type = optional, what the unit does instead of shooting (see Config.UnitTypes): "Farm", "Buffer",
---   "Summoner" or "Wipe". Without it the unit attacks normally.
+-- Type = optional, what the unit does instead of (or besides) shooting (see Config.UnitTypes): "Farm",
+--   "Buffer", "Summoner" or "Wipe". Without it the unit attacks normally.
 -- Unobtainable = true: never drops from a banner (Lord Moon: given to developers only).
-Config.UnitOrder = { "Herobrine", "Roy", "Zaruto", "Fluffy", "Ichitoe", "FlowerMage", "Voidseer", "PuppetNinja", "LordMoon" }
+Config.UnitOrder = { "Herobrine", "Roy", "Slinger", "Zaruto", "Fluffy", "Ichitoe", "FlowerMage", "Skyhunter", "Voidseer", "PuppetNinja", "Longshot", "EclipseKnight", "LordMoon" }
 
 -- Uploaded image ids ("rbxassetid://...") of the PNGs in assets/units/ (<Name>_4x.png: the character
 -- cropped from artifacts/, 4 image pixels per art pixel). "" = not uploaded yet: the grid is drawn.
@@ -194,7 +238,9 @@ end
 
 -- What the non-attacking unit types do (stats per level are in their Levels):
 --   Farm      Income = money paid to the owner when each wave ends (when the next round starts)
---   Buffer    Buff = extra damage (0.2 = +20%) for every unit within its Range (strongest buff counts, no stacking)
+--   Buffer    Buff = extra damage (0.2 = +20%) for every attacking unit within its Range. Copies of the
+--             same Buffer don't stack (the strongest counts); different Buffer units add up. A Buffer
+--             whose Damage is above 0 also attacks like a normal unit (Flower Mage: weak pollen shots).
 --   Summoner  every Cooldown seconds sends a summon (Config.Summons[unit.Summon]) from the castle back
 --             along the path. Damage = the summon's max HP: an enemy it touches takes damage up to the
 --             summon's remaining HP, and the summon loses that much. It hits Flying enemies too; no cap.
@@ -213,8 +259,9 @@ Config.Units = {
 	Herobrine = {
 		Rarity = "Rare",
 		Cost = 400,
-		CanHitAir = true, -- can hit Flying enemies
+		Targets = "Both", -- Hybrid: hits ground and Flying enemies
 		BeamColor = Color3.fromRGB(255, 255, 255),
+		Projectile = "Beam",
 		Levels = {
 			{ Damage = 2, Range = 30, Cooldown = 0.6 },
 			{ Cost = 300, Name = "Longer Gaze", Damage = 2, Range = 36, Cooldown = 0.6 },
@@ -230,8 +277,9 @@ Config.Units = {
 		Image = unitImage("Zaruto", 10, 26),
 		Rarity = "Epic",
 		Cost = 600,
-		CanHitAir = true, -- can hit Flying enemies
+		Targets = "Both", -- Hybrid: hits ground and Flying enemies
 		BeamColor = Color3.fromRGB(255, 150, 40),
+		Projectile = "Kunai",
 		Levels = {
 			{ Damage = 1, Range = 26, Cooldown = 0.2 },
 			{ Cost = 500, Name = "Swift Kunai", Damage = 1, Range = 28, Cooldown = 0.16 },
@@ -247,6 +295,7 @@ Config.Units = {
 		Rarity = "Epic",
 		Cost = 600,
 		BeamColor = Color3.fromRGB(240, 70, 60),
+		Projectile = "Fist",
 		Levels = {
 			{ Damage = 3, Range = 42, Cooldown = 0.6 },
 			{ Cost = 500, Name = "Stretch Punch", Damage = 3, Range = 46, Cooldown = 0.55 },
@@ -263,6 +312,7 @@ Config.Units = {
 		Rarity = "Epic",
 		Cost = 600,
 		BeamColor = Color3.fromRGB(220, 60, 60),
+		Projectile = "SlashArc",
 		Levels = {
 			{ Damage = 6, Range = 24, Cooldown = 1.0, Attack = { Kind = "Cone", Angle = 60, MaxHits = 3 } },
 			{ Cost = 500, Name = "Heavy Slash", Damage = 7, Range = 26, Cooldown = 0.9 },
@@ -277,8 +327,9 @@ Config.Units = {
 		Image = unitImage("Voidseer", 12, 26),
 		Rarity = "Legendary",
 		Cost = 900,
-		CanHitAir = true, -- can hit Flying enemies
+		Targets = "Both", -- Hybrid: hits ground and Flying enemies
 		BeamColor = Color3.fromRGB(140, 100, 255),
+		Projectile = "Beam",
 		Levels = {
 			{ Damage = 4, Range = 38, Cooldown = 0.5 },
 			{ Cost = 700, Name = "Focused Sight", Damage = 5, Range = 42, Cooldown = 0.45 },
@@ -289,7 +340,8 @@ Config.Units = {
 				Ability = { Kind = "Slow", Pct = 0.35, Duration = 1.5 }, Attack = { Kind = "Line", Width = 5, MaxHits = 6 } },
 		},
 	},
-	-- Rare farm: no attack; pays its owner Income when each wave ends
+	-- Rare farm: no attack; pays its owner Income when each wave ends: about 2/3 of what its
+	-- current level cost (placement $300 -> $200 a wave, upgrade 1 $500 -> $330 a wave, ...)
 	Roy = {
 		Image = unitImage("Roy", 17, 26),
 		Rarity = "Rare",
@@ -298,14 +350,15 @@ Config.Units = {
 		PlaceLimit = 2,
 		BeamColor = Color3.fromRGB(190, 150, 90),
 		Levels = {
-			{ Damage = 0, Range = 8, Cooldown = 1, Income = 60 },
-			{ Cost = 250, Name = "Bigger Harvest", Damage = 0, Range = 8, Cooldown = 1, Income = 100 },
-			{ Cost = 500, Name = "Second Field", Damage = 0, Range = 8, Cooldown = 1, Income = 180 },
-			{ Cost = 1000, Name = "Market Day", Damage = 0, Range = 8, Cooldown = 1, Income = 320 },
-			{ Cost = 2000, Name = "Golden Shovel", Damage = 0, Range = 8, Cooldown = 1, Income = 550 },
+			{ Damage = 0, Range = 8, Cooldown = 1, Income = 200 },
+			{ Cost = 500, Name = "Bigger Harvest", Damage = 0, Range = 8, Cooldown = 1, Income = 330 },
+			{ Cost = 1000, Name = "Second Field", Damage = 0, Range = 8, Cooldown = 1, Income = 670 },
+			{ Cost = 2000, Name = "Market Day", Damage = 0, Range = 8, Cooldown = 1, Income = 1330 },
+			{ Cost = 4000, Name = "Golden Shovel", Damage = 0, Range = 8, Cooldown = 1, Income = 2670 },
 		},
 	},
-	-- Epic buffer: no attack; every unit in her range deals Buff more damage
+	-- Epic support: every attacking unit in her range deals Buff more damage (shown as a pink ring on the
+	-- map), and she throws weak pollen shots herself
 	FlowerMage = {
 		DisplayName = "Flower Mage",
 		Image = unitImage("FlowerMage", 15, 26),
@@ -315,11 +368,14 @@ Config.Units = {
 		PlaceLimit = 2,
 		BeamColor = Color3.fromRGB(255, 150, 200),
 		Levels = {
-			{ Damage = 0, Range = 16, Cooldown = 1, Buff = 0.2 },
-			{ Cost = 400, Name = "Blooming Aura", Damage = 0, Range = 18, Cooldown = 1, Buff = 0.2 },
-			{ Cost = 800, Name = "Sweet Pollen", Damage = 0, Range = 20, Cooldown = 1, Buff = 0.25 },
-			{ Cost = 1600, Name = "Spring Chorus", Damage = 0, Range = 22, Cooldown = 1, Buff = 0.3 },
-			{ Cost = 3000, Name = "Eternal Garden", Damage = 0, Range = 26, Cooldown = 1, Buff = 0.35 },
+			{ Damage = 1, Range = 16, Cooldown = 1.2, Buff = 0.2 },
+			{ Cost = 400, Name = "Blooming Aura", Damage = 1, Range = 18, Cooldown = 1.1, Buff = 0.2 },
+			{ Cost = 800, Name = "Sweet Pollen", Damage = 2, Range = 20, Cooldown = 1.1, Buff = 0.25,
+				Ability = { Kind = "Slow", Pct = 0.1, Duration = 0.8 } },
+			{ Cost = 1600, Name = "Spring Chorus", Damage = 2, Range = 22, Cooldown = 1, Buff = 0.3,
+				Ability = { Kind = "Slow", Pct = 0.15, Duration = 1 } },
+			{ Cost = 3000, Name = "Eternal Garden", Damage = 3, Range = 26, Cooldown = 0.9, Buff = 0.35,
+				Ability = { Kind = "Slow", Pct = 0.2, Duration = 1 } },
 		},
 	},
 	-- Legendary summoner: sends puppets from the castle down the path. Damage = a puppet's max HP
@@ -333,11 +389,81 @@ Config.Units = {
 		Cost = 900,
 		BeamColor = Color3.fromRGB(200, 60, 60),
 		Levels = {
-			{ Damage = 40, Range = 12, Cooldown = 10 },
-			{ Cost = 700, Name = "Chakra Strings", Damage = 60, Range = 12, Cooldown = 10 },
-			{ Cost = 1400, Name = "Puppet Army", Damage = 90, Range = 12, Cooldown = 10 },
-			{ Cost = 2800, Name = "Iron Puppets", Damage = 140, Range = 12, Cooldown = 10 },
-			{ Cost = 5000, Name = "Hundred Puppets", Damage = 200, Range = 12, Cooldown = 10 },
+			{ Damage = 40, Range = 12, Cooldown = 15 },
+			{ Cost = 700, Name = "Chakra Strings", Damage = 60, Range = 12, Cooldown = 15 },
+			{ Cost = 1400, Name = "Puppet Army", Damage = 90, Range = 12, Cooldown = 15 },
+			{ Cost = 2800, Name = "Iron Puppets", Damage = 140, Range = 12, Cooldown = 15 },
+			{ Cost = 5000, Name = "Hundred Puppets", Damage = 200, Range = 12, Cooldown = 15 },
+		},
+	},
+	-- ----- placeholder units (#65): final names, drawings and numbers to come. Their sprites are
+	-- recoloured block figures in PixelArt; give them an Image (unitImage) once they are drawn.
+	-- Rare, close-range rapid: weak stones thrown very fast at short range
+	Slinger = {
+		Rarity = "Rare",
+		Cost = 350,
+		BeamColor = Color3.fromRGB(210, 190, 120),
+		Levels = {
+			{ Damage = 1, Range = 18, Cooldown = 0.3 },
+			{ Cost = 250, Name = "Quick Hands", Damage = 1, Range = 19, Cooldown = 0.24 },
+			{ Cost = 500, Name = "Heavy Stones", Damage = 2, Range = 20, Cooldown = 0.26 },
+			{ Cost = 1000, Name = "Double Sling", Damage = 2, Range = 22, Cooldown = 0.18 },
+			{ Cost = 2000, Name = "Stone Storm", Damage = 3, Range = 24, Cooldown = 0.15 },
+		},
+	},
+	-- Epic anti-air: big hits on Flying enemies, 65% of it on ground enemies
+	Skyhunter = {
+		Rarity = "Epic",
+		Cost = 600,
+		Targets = "Air",
+		BeamColor = Color3.fromRGB(120, 210, 255),
+		Projectile = "Kunai",
+		Levels = {
+			{ Damage = 6, Range = 34, Cooldown = 0.7 },
+			{ Cost = 500, Name = "Hawk Eye", Damage = 8, Range = 38, Cooldown = 0.65 },
+			{ Cost = 1000, Name = "Piercing Bolt", Damage = 11, Range = 40, Cooldown = 0.55 },
+			{ Cost = 2000, Name = "Wind Cutter", Damage = 16, Range = 44, Cooldown = 0.5,
+				Ability = { Kind = "Slow", Pct = 0.2, Duration = 1 } },
+			{ Cost = 3800, Name = "Sky Tyrant", Damage = 24, Range = 48, Cooldown = 0.4,
+				Ability = { Kind = "Slow", Pct = 0.25, Duration = 1 } },
+		},
+	},
+	-- Mythic sniper: very long range, slow, huge hits; later shots pierce a line of enemies
+	Longshot = {
+		Rarity = "Mythic",
+		Cost = 1200,
+		PlaceLimit = 2,
+		Targets = "Both",
+		BeamColor = Color3.fromRGB(255, 90, 120),
+		Projectile = "Beam",
+		Levels = {
+			{ Damage = 30, Range = 60, Cooldown = 2.4 },
+			{ Cost = 1000, Name = "Steady Aim", Damage = 42, Range = 66, Cooldown = 2.2 },
+			{ Cost = 2000, Name = "Armor Piercer", Damage = 60, Range = 72, Cooldown = 2,
+				Attack = { Kind = "Line", Width = 3, MaxHits = 3 } },
+			{ Cost = 4000, Name = "Dead Eye", Damage = 90, Range = 80, Cooldown = 1.8 },
+			{ Cost = 7000, Name = "One Shot", Damage = 140, Range = 90, Cooldown = 1.5,
+				Attack = { Kind = "Line", Width = 4, MaxHits = 5 } },
+		},
+	},
+	-- Mythic, LIMITED (the Launch banner's featured Mythic; also a rare drop of Twilight Grove stage 3):
+	-- heavy splash slashes that set enemies on fire
+	EclipseKnight = {
+		DisplayName = "Eclipse Knight",
+		Rarity = "Mythic",
+		Limited = true,
+		Cost = 1200,
+		PlaceLimit = 2,
+		BeamColor = Color3.fromRGB(190, 120, 255),
+		Projectile = "SlashArc",
+		Levels = {
+			{ Damage = 14, Range = 26, Cooldown = 0.9, Attack = { Kind = "Splash", Radius = 6, SplashPct = 0.6 } },
+			{ Cost = 1000, Name = "Dusk Blade", Damage = 18, Range = 28, Cooldown = 0.85 },
+			{ Cost = 2000, Name = "Shadow Step", Damage = 26, Range = 30, Cooldown = 0.7 },
+			{ Cost = 4000, Name = "Black Sun", Damage = 38, Range = 32, Cooldown = 0.6,
+				Ability = { Kind = "Burn", Dps = 4, Duration = 3 } },
+			{ Cost = 7000, Name = "Total Eclipse", Damage = 56, Range = 36, Cooldown = 0.5,
+				Ability = { Kind = "Burn", Dps = 6, Duration = 3 }, Attack = { Kind = "Splash", Radius = 9, SplashPct = 0.7 } },
 		},
 	},
 	-- Developer only (Unobtainable, given by GameServer): kills every enemy on the map every 5 seconds
@@ -349,7 +475,7 @@ Config.Units = {
 		Unobtainable = true,
 		Cost = 1000,
 		PlaceLimit = 1,
-		CanHitAir = true,
+		Targets = "Both", -- Hybrid: hits ground and Flying enemies
 		BeamColor = Color3.fromRGB(110, 240, 220),
 		Levels = {
 			{ Damage = 0, Range = 6, Cooldown = 5 },
@@ -369,6 +495,39 @@ function Config.UnitType(unitName)
 	return unit and unit.Type or nil
 end
 
+-- ===== Roles (#63) =====
+-- What a unit can hit: "Ground", "Air" or "Both" (see Targets in Config.Units)
+Config.AirGroundDamage = 0.65 -- an "Air" unit deals this share of its damage to ground enemies
+function Config.TargetsOf(unitName)
+	local unit = Config.Units[unitName]
+	if not unit then return "Ground" end
+	return unit.Targets or "Ground"
+end
+
+-- Can the unit hit Flying enemies (and so stand on hills)?
+function Config.CanHitAir(unitName)
+	return Config.TargetsOf(unitName) ~= "Ground"
+end
+
+-- The unit's role tag for cards and panels: its Type (FARM / SUPPORT / SUMMON / WIPE), otherwise what
+-- it can hit (GROUND / AIR / HYBRID). Returns the tag and its colour.
+Config.RoleColors = {
+	GROUND = Color3.fromRGB(190, 200, 224), AIR = Color3.fromRGB(110, 200, 255), HYBRID = Color3.fromRGB(150, 230, 190),
+	FARM = Color3.fromRGB(255, 196, 60), SUPPORT = Color3.fromRGB(255, 150, 200), SUMMON = Color3.fromRGB(230, 110, 110),
+	WIPE = Color3.fromRGB(110, 240, 220),
+}
+function Config.RoleOf(unitName)
+	local unit = Config.Units[unitName]
+	local kind = unit and unit.Type
+	local tag = (kind == "Farm" and "FARM") or (kind == "Buffer" and "SUPPORT") or (kind == "Summoner" and "SUMMON")
+		or (kind == "Wipe" and "WIPE")
+	if not tag then
+		local targets = Config.TargetsOf(unitName)
+		tag = (targets == "Air" and "AIR") or (targets == "Both" and "HYBRID") or "GROUND"
+	end
+	return tag, Config.RoleColors[tag]
+end
+
 -- One short line about a unit's main stat at refine level `stats` (shop and inventory cards)
 function Config.UnitSummary(unitName, stats)
 	local kind = Config.UnitType(unitName)
@@ -376,7 +535,7 @@ function Config.UnitSummary(unitName, stats)
 	if kind == "Farm" then
 		return ("INCOME $%d / WAVE"):format(stats.Income or 0)
 	elseif kind == "Buffer" then
-		return ("BUFF +%d%%  RNG %s"):format(math.floor((stats.Buff or 0) * 100 + 0.5), num(stats.Range))
+		return ("BUFF +%d%%  DMG %s"):format(math.floor((stats.Buff or 0) * 100 + 0.5), num(stats.Damage))
 	elseif kind == "Summoner" then
 		return ("PUPPET %s HP  EVERY %ss"):format(num(stats.Damage), num(stats.Cooldown))
 	elseif kind == "Wipe" then
@@ -431,7 +590,9 @@ end
 
 -- Stats of a unit at refine level `refineLevel` (in-match) owned at account level `unitLevel`.
 -- Returns a copy of Levels[refineLevel] with Damage / Range scaled (Ability etc. unchanged).
-function Config.ScaledStats(unitName, refineLevel, unitLevel)
+-- mods = optional trait + artifact bonuses (Config.UnitMods): Damage, Range, Speed (less SPA), Money
+-- (Money also raises a Farm's Income).
+function Config.ScaledStats(unitName, refineLevel, unitLevel, mods)
 	local base = Config.GetStats(unitName, refineLevel)
 	if not base then return nil end
 	local L = Config.Leveling
@@ -439,7 +600,22 @@ function Config.ScaledStats(unitName, refineLevel, unitLevel)
 	local stats = table.clone(base)
 	stats.Damage = base.Damage * (1 + L.DamagePerLevel * above)
 	stats.Range = base.Range + math.min(L.RangePerLevel * above, L.MaxRangeBonus)
+	if mods then
+		stats.Damage *= 1 + (mods.Damage or 0)
+		stats.Range *= 1 + (mods.Range or 0)
+		stats.Cooldown *= 1 - (mods.Speed or 0)
+		if stats.Income then stats.Income = math.floor(stats.Income * (1 + (mods.Money or 0)) + 0.5) end
+		stats.Money = mods.Money or 0
+	end
 	return stats
+end
+
+-- The bonuses a placed unit carries (attributes ModDamage / ModRange / ModSpeed / ModMoney set by the server)
+function Config.ModsOfModel(model)
+	return {
+		Damage = model:GetAttribute("ModDamage") or 0, Range = model:GetAttribute("ModRange") or 0,
+		Speed = model:GetAttribute("ModSpeed") or 0, Money = model:GetAttribute("ModMoney") or 0,
+	}
 end
 
 -- Attack shape of a unit at an upgrade level (see Attack in Config.Units). Always returns a table.
@@ -453,16 +629,30 @@ function Config.AttackOf(unitName, refineLevel)
 	return unit.Attack or SINGLE
 end
 
+-- ===== Status effects (#45) =====
+-- One entry per effect an Ability can put on an enemy, shared by the server and the client. The server
+-- publishes the active ones on the enemy part as the Status attribute: a comma list in StatusOrder,
+-- e.g. "Burn,Slow". Color = the effect's colour (sparks, the icon over the enemy, the shot that applies
+-- it); Name = the word used in ability texts. A new effect needs an entry here plus its server logic
+-- (applyAbility / updateStatus in GameServer).
+Config.StatusOrder = { "Burn", "Slow" }
+Config.StatusEffects = {
+	Burn = { Name = "BURN", Color = Color3.fromRGB(255, 150, 60) },
+	Slow = { Name = "SLOW", Color = Color3.fromRGB(110, 210, 255) },
+}
+
 -- Short text for an ability, e.g. "BURN 2/S FOR 2.5S" (nil when there is none)
 function Config.DescribeAbility(ability)
 	if not ability then return nil end
 	local function num(v) return (("%.2f"):format(v):gsub("0+$", ""):gsub("%.$", "")) end
+	local effect = Config.StatusEffects[ability.Kind]
+	local name = effect and effect.Name or string.upper(tostring(ability.Kind))
 	if ability.Kind == "Burn" then
-		return ("BURN %s/S FOR %sS"):format(num(ability.Dps), num(ability.Duration))
+		return ("%s %s/S FOR %sS"):format(name, num(ability.Dps), num(ability.Duration))
 	elseif ability.Kind == "Slow" then
-		return ("SLOW %d%% FOR %sS"):format(math.floor(ability.Pct * 100 + 0.5), num(ability.Duration))
+		return ("%s %d%% FOR %sS"):format(name, math.floor(ability.Pct * 100 + 0.5), num(ability.Duration))
 	end
-	return string.upper(tostring(ability.Kind))
+	return name
 end
 
 -- How many copies of a unit one player may have on the map at once
@@ -495,7 +685,7 @@ Config.Tiers = {
 --   Health / Speed = multipliers, Size = how much room it takes in the single-file line,
 --   Lives = multiplier on the lives it costs when it reaches the castle,
 --   Shield = share of its max HP as a shield that must be broken first (shield damage pays no money),
---   Flying = only units with CanHitAir can hit it; it flies over the line (doesn't queue, nobody queues
+--   Flying = only Air / Hybrid units (Targets) can hit it; it flies over the line (doesn't queue, nobody queues
 --   behind it). Overtakes = walks the path but passes other enemies (no queueing, nobody queues behind it).
 --   Sprite = which PixelArt sprite is drawn.
 Config.EnemyTypes = {
@@ -556,8 +746,309 @@ Config.Boss = {
 Config.Materials = {
 	WispEssence = { Name = "Wisp Essence", Kind = "Material", Color = Color3.fromRGB(110, 220, 130), Desc = "Dropped by wisps. Used for upgrades later." },
 	VoidCrystal = { Name = "Void Crystal", Kind = "Material", Color = Color3.fromRGB(170, 90, 240), Desc = "Dropped by the Wisp King boss." },
+	TraitStone = { Name = "Trait Stone", Kind = "Consumable", Color = Color3.fromRGB(120, 200, 255), Desc = "Rolls a new trait for a unit (TRAIT ROLL)." },
+	GuaranteedTrait = { Name = "Guaranteed Trait", Kind = "Consumable", Color = Color3.fromRGB(255, 196, 40), Desc = "Rolls a TOP trait for a unit (TRAIT ROLL). From the shop, or a very rare Nightmare drop." },
 }
-Config.MaterialOrder = { "WispEssence", "VoidCrystal" }
+Config.MaterialOrder = { "WispEssence", "VoidCrystal", "TraitStone", "GuaranteedTrait" }
+
+-- ===== Traits and trait rolling (#20) =====
+-- Every unit copy has one trait slot (profile.Units[uid].Trait = a key below, or nil). TRAIT ROLL uses
+-- one Trait Stone to roll a new one on the server (weighted by Weight; no pity, no guarantees).
+-- Effects: Damage / Range = +share, Speed = -share of SPA, Money = +share of the money its hits pay
+-- (team share). Tier 3+ is a top trait (shown in gold / pink).
+Config.TraitOrder = { "Sharp1", "Sharp2", "Sharp3", "Swift1", "Swift2", "Swift3", "Eagle1", "Eagle2", "Eagle3", "Greedy", "Overlord" }
+Config.Traits = {
+	Sharp1 = { Name = "Sharp I", Weight = 30, Tier = 1, Damage = 0.05 },
+	Sharp2 = { Name = "Sharp II", Weight = 15, Tier = 2, Damage = 0.10 },
+	Sharp3 = { Name = "Sharp III", Weight = 6, Tier = 3, Damage = 0.15 },
+	Swift1 = { Name = "Swift I", Weight = 30, Tier = 1, Speed = 0.04 },
+	Swift2 = { Name = "Swift II", Weight = 15, Tier = 2, Speed = 0.08 },
+	Swift3 = { Name = "Swift III", Weight = 6, Tier = 3, Speed = 0.12 },
+	Eagle1 = { Name = "Eagle I", Weight = 30, Tier = 1, Range = 0.06 },
+	Eagle2 = { Name = "Eagle II", Weight = 15, Tier = 2, Range = 0.12 },
+	Eagle3 = { Name = "Eagle III", Weight = 6, Tier = 3, Range = 0.18 },
+	Greedy = { Name = "Greedy", Weight = 4, Tier = 3, Money = 0.15 },
+	Overlord = { Name = "Overlord", Weight = 1, Tier = 4, Damage = 0.25, Range = 0.10 },
+}
+Config.TraitTierColors = {
+	[1] = Color3.fromRGB(190, 200, 224), [2] = Color3.fromRGB(110, 200, 255),
+	[3] = Color3.fromRGB(255, 196, 40), [4] = Color3.fromRGB(255, 70, 110),
+}
+-- Guaranteed Trait (#26): a roll that uses a Guaranteed Trait item instead of a Trait Stone only picks
+-- traits of this tier or better (same weights between them). The item is sold in the shop and drops
+-- with GuaranteedTraitDrop chance when a stage of one of these difficulties is cleared.
+Config.GuaranteedTraitMinTier = 3
+Config.GuaranteedTraitDrop = { Chance = 0.0005, Difficulties = { Nightmare = true } }
+
+-- ===== Artifacts (#21) =====
+-- An artifact sits in a unit copy's artifact slot (profile.Units[uid].Artifact = artifact id;
+-- profile.Artifacts[id] = { Id, Rarity, Stat, Value, Obtained }). It has a rarity and one main stat;
+-- Value = Stats[stat].Base x Rarities[rarity].Mult. Dropped at the end of a stage (see Drops).
+Config.Artifacts = {
+	RarityOrder = { "Common", "Rare", "Epic", "Legendary" },
+	Rarities = {
+		Common = { Weight = 60, Mult = 1, Color = Color3.fromRGB(190, 200, 224), ScrapGold = 2 },
+		Rare = { Weight = 28, Mult = 1.6, Color = Color3.fromRGB(80, 160, 255), ScrapGold = 5 },
+		Epic = { Weight = 10, Mult = 2.4, Color = Color3.fromRGB(180, 90, 255), ScrapGold = 12 },
+		Legendary = { Weight = 2, Mult = 3.5, Color = Color3.fromRGB(255, 196, 40), ScrapGold = 30 },
+	},
+	StatOrder = { "Damage", "Range", "Speed", "Money" },
+	Stats = {
+		Damage = { Name = "DAMAGE", Base = 0.04 }, -- +4% damage (Common) ... +14% (Legendary)
+		Range = { Name = "RANGE", Base = 0.04 },
+		Speed = { Name = "SPEED", Base = 0.03 },   -- -3% SPA
+		Money = { Name = "MONEY", Base = 0.05 },   -- +5% money from its hits
+	},
+	Drops = { Boss = 0.35, Clear = 0.15 }, -- chance per stage: the boss was killed / the stage was cleared
+	MaxOwned = 100,
+}
+
+-- Combined trait + artifact bonuses of one unit copy: { Damage, Range, Speed, Money } (shares, 0 = none).
+-- `artifacts` = the owner's profile.Artifacts (nil = ignore artifacts).
+function Config.UnitMods(unit, artifacts)
+	local mods = { Damage = 0, Range = 0, Speed = 0, Money = 0 }
+	local trait = unit and Config.Traits[unit.Trait or ""]
+	if trait then
+		for k in pairs(mods) do mods[k] += trait[k] or 0 end
+	end
+	local artifact = unit and artifacts and artifacts[unit.Artifact or ""]
+	if artifact and mods[artifact.Stat] then mods[artifact.Stat] += artifact.Value end
+	return mods
+end
+
+-- "+10% DMG  -4% SPA" style text for a set of mods (a trait, an artifact, or both)
+function Config.DescribeMods(mods)
+	local parts = {}
+	local function pct(v) return math.floor(v * 1000 + 0.5) / 10 end
+	if (mods.Damage or 0) ~= 0 then table.insert(parts, ("+%s%% DMG"):format(pct(mods.Damage))) end
+	if (mods.Range or 0) ~= 0 then table.insert(parts, ("+%s%% RNG"):format(pct(mods.Range))) end
+	if (mods.Speed or 0) ~= 0 then table.insert(parts, ("-%s%% SPA"):format(pct(mods.Speed))) end
+	if (mods.Money or 0) ~= 0 then table.insert(parts, ("+%s%% MONEY"):format(pct(mods.Money))) end
+	return table.concat(parts, "  ")
+end
+
+-- ===== Daily rewards (#29) =====
+-- A 7-day cycle; the day is the UTC day (os.time() // 86400, server only). Each claim moves one day on.
+-- Missing a day only pauses the streak: the next claim is the next day of the cycle. Gamepasses don't
+-- change the rewards.
+Config.Daily = {
+	Rewards = {
+		{ Gems = 100 },
+		{ Items = { WispEssence = 20 } },
+		{ Gems = 150 },
+		{ Items = { TraitStone = 1 } },
+		{ Gems = 200 },
+		{ Items = { VoidCrystal = 2 } },
+		{ Gems = 300, Items = { TraitStone = 2 } },
+	},
+}
+
+-- ===== Index: characters and artifacts ever owned =====
+-- profile.Index = { Units = { [unitName] = time }, Artifacts = { ["Rarity_Stat"] = time }, Claimed = { [rewardId] = true } }
+-- Everything the player has ever owned stays in it, even after it is sold / scrapped. Secret and Limited
+-- units are listed on their own (SPECIAL) and don't count toward the normal milestones.
+Config.Index = {
+	UnitReward = { Gems = 100 },                                    -- per normal unit
+	MilestoneEvery = 5,                                             -- every N normal units...
+	MilestoneReward = { Gems = 1000, Items = { TraitStone = 5 } },  -- ...also gives this
+	SpecialReward = { Gems = 500, Items = { TraitStone = 5 } },     -- per Secret / Limited unit
+	ArtifactSets = { -- all the stats of one artifact rarity
+		Common = { Gems = 100 },
+		Rare = { Gems = 150 },
+		Epic = { Items = { TraitStone = 2 } },
+		Legendary = { Gems = 500, Items = { TraitStone = 3 } },
+	},
+}
+
+-- Is the unit in the SPECIAL index (Secret or Limited)?
+function Config.IsSpecialUnit(unitName)
+	local unit = Config.Units[unitName]
+	return unit ~= nil and (unit.Rarity == "Secret" or unit.Limited == true)
+end
+
+-- The index key of an artifact
+function Config.ArtifactKey(rarity, stat)
+	return rarity .. "_" .. stat
+end
+
+-- How many normal units / special units are discovered
+function Config.IndexCounts(index)
+	local normal, special = 0, 0
+	for _, name in ipairs(Config.UnitOrder) do
+		if index.Units[name] then
+			if Config.IsSpecialUnit(name) then special += 1 else normal += 1 end
+		end
+	end
+	return normal, special
+end
+
+-- How many stats of artifact rarity `rarity` are discovered
+function Config.ArtifactSetCount(index, rarity)
+	local n = 0
+	for _, stat in ipairs(Config.Artifacts.StatOrder) do
+		if index.Artifacts[Config.ArtifactKey(rarity, stat)] then n += 1 end
+	end
+	return n
+end
+
+-- The rewards that can be claimed now: { { Id, Reward } } (used by the server and the INDEX screen)
+function Config.IndexClaimable(index)
+	local I = Config.Index
+	local list = {}
+	local function add(id, reward)
+		if not index.Claimed[id] then table.insert(list, { Id = id, Reward = reward }) end
+	end
+	for _, name in ipairs(Config.UnitOrder) do
+		if index.Units[name] then
+			add("unit:" .. name, Config.IsSpecialUnit(name) and I.SpecialReward or I.UnitReward)
+		end
+	end
+	local normal = Config.IndexCounts(index)
+	for n = I.MilestoneEvery, normal, I.MilestoneEvery do
+		add("milestone:" .. n, I.MilestoneReward)
+	end
+	for _, rarity in ipairs(Config.Artifacts.RarityOrder) do
+		if I.ArtifactSets[rarity] and Config.ArtifactSetCount(index, rarity) >= #Config.Artifacts.StatOrder then
+			add("set:" .. rarity, I.ArtifactSets[rarity])
+		end
+	end
+	return list
+end
+
+-- ===== Quests =====
+-- The same quests every day / week. They reset at midnight in Thailand (UTC+7): daily every night, weekly
+-- on the night to Monday. Rewards not claimed before the reset are lost.
+-- Kind = what counts: "Clears", "Kills" (the team's), "Bosses", "Summons", or "All" = every other quest
+-- of the same list completed. Saved as
+--   profile.Quests[period] = { Period, Progress = { [Kind] = n }, Claimed = { [Id] = true } }
+Config.Quests = {
+	ResetOffset = 7 * 3600,
+	Order = { "Daily", "Weekly" },
+	Daily = {
+		{ Id = "Clears", Kind = "Clears", Goal = 3, Text = "Clear 3 stages", Reward = { Gems = 100 } },
+		{ Id = "Kills", Kind = "Kills", Goal = 300, Text = "Defeat 300 enemies", Reward = { Gems = 100 } },
+		{ Id = "Bosses", Kind = "Bosses", Goal = 1, Text = "Defeat a boss", Reward = { Gems = 100 } },
+		{ Id = "Summons", Kind = "Summons", Goal = 5, Text = "Summon 5 times", Reward = { Gems = 100 } },
+		{ Id = "All", Kind = "All", Goal = 4, Text = "Complete every daily quest", Reward = { Gems = 100 } },
+	},
+	Weekly = {
+		{ Id = "Clears", Kind = "Clears", Goal = 20, Text = "Clear 20 stages", Reward = { Gems = 600 } },
+		{ Id = "Kills", Kind = "Kills", Goal = 3000, Text = "Defeat 3,000 enemies", Reward = { Gems = 600 } },
+		{ Id = "Bosses", Kind = "Bosses", Goal = 10, Text = "Defeat 10 bosses", Reward = { Gems = 600 } },
+		{ Id = "Summons", Kind = "Summons", Goal = 30, Text = "Summon 30 times", Reward = { Items = { TraitStone = 4 } } },
+		{ Id = "All", Kind = "All", Goal = 4, Text = "Complete every weekly quest", Reward = { Items = { TraitStone = 4 } } },
+	},
+}
+
+-- The number of the current day / week at unix time `now`, and the unix time it ends
+function Config.QuestPeriod(period, now)
+	local offset = Config.Quests.ResetOffset
+	local day = (now + offset) // 86400
+	if period == "Daily" then return day, (day + 1) * 86400 - offset end
+	local week = (day + 3) // 7 -- day 0 (1 Jan 1970) was a Thursday: weeks start on Monday
+	return week, (week * 7 + 4) * 86400 - offset
+end
+
+-- Where a quest stands: progress (capped at its goal), whether it's complete, whether it's claimed.
+-- Progress from an older day / week counts as none.
+function Config.QuestStatus(quests, period, quest, now)
+	local saved = quests and quests[period]
+	if not saved or saved.Period ~= Config.QuestPeriod(period, now) then return 0, false, false end
+	local n = 0
+	if quest.Kind == "All" then
+		for _, other in ipairs(Config.Quests[period]) do
+			if other.Kind ~= "All" and (saved.Progress[other.Kind] or 0) >= other.Goal then n += 1 end
+		end
+	else
+		n = saved.Progress[quest.Kind] or 0
+	end
+	return math.min(n, quest.Goal), n >= quest.Goal, saved.Claimed[quest.Id] == true
+end
+
+-- ===== Shop / Robux (#22) =====
+-- Id = the gamepass / developer product id from create.roblox.com. 0 = not made yet: the shop shows it
+-- but its buy button is off. Products are granted by GameServer's ProcessReceipt (saved before it says yes).
+--   Passes: VIP (summons cost VipSummonDiscount less, a gold VIP tag next to the player's name),
+--           Speed3 (x3 game speed: the host of the stage needs the pass; while its Id is 0 x3 is free),
+--           DropRate2 (stage materials x DropRateMult), Storage (+StorageBonus unit storage),
+--           AutoTrait (AUTO ROLL on the TRAIT ROLL screen: rolls until a chosen trait comes out).
+--   Products: Gems / Items = what one purchase gives; Unit = a rarity: one random unit of it;
+--     OneTime = can only be bought once (profile.Flags[key]);
+--     OfferDays = only offered during the player's first N days (Stats.FirstJoin), and it pops up once
+--     per session after their first stage clear.
+Config.Monetization = {
+	PassOrder = { "VIP", "Speed3", "DropRate2", "Storage", "AutoTrait" },
+	Passes = {
+		VIP = { Id = 0, Name = "VIP", Robux = 299, Desc = "-20% summon cost, gold VIP name tag" },
+		Speed3 = { Id = 0, Name = "x3 Speed", Robux = 149, Desc = "Run your stages at x3 speed (the host needs it)" },
+		DropRate2 = { Id = 0, Name = "x2 Drop Rate", Robux = 299, Desc = "Double materials from stages" },
+		AutoTrait = { Id = 0, Name = "Auto Trait Roll", Robux = 199, Desc = "Keeps rolling until you get a trait you picked" },
+		Storage = { Id = 0, Name = "+100 Storage", Robux = 99, Desc = "Keep 100 more units" },
+	},
+	ProductOrder = { "StarterPack", "Gems100", "Gems550", "Gems1200", "Gems2600", "Gems7000", "TraitStones5", "GuaranteedTrait1", "GuaranteedTrait5" },
+	Products = {
+		StarterPack = { Id = 0, Name = "Starter Pack", Robux = 199, OneTime = true, OfferDays = 7, Gems = 1000,
+			Items = { TraitStone = 5, GuaranteedTrait = 1 }, Unit = "Epic" },
+		Gems100 = { Id = 0, Name = "100 Gems", Robux = 25, Gems = 100 },
+		Gems550 = { Id = 0, Name = "550 Gems", Robux = 125, Gems = 550 },
+		Gems1200 = { Id = 0, Name = "1,200 Gems", Robux = 250, Gems = 1200 },
+		Gems2600 = { Id = 0, Name = "2,600 Gems", Robux = 500, Gems = 2600 },
+		Gems7000 = { Id = 0, Name = "7,000 Gems", Robux = 1200, Gems = 7000 },
+		TraitStones5 = { Id = 0, Name = "5 Trait Stones", Robux = 99, Items = { TraitStone = 5 } },
+		GuaranteedTrait1 = { Id = 0, Name = "Guaranteed Trait", Robux = 149, Items = { GuaranteedTrait = 1 } },
+		GuaranteedTrait5 = { Id = 0, Name = "5 Guaranteed Traits", Robux = 599, Items = { GuaranteedTrait = 5 } },
+	},
+	VipSummonDiscount = 0.2, -- VIP: summons cost 20% less
+	StorageBonus = 100,
+	DropRateMult = 2,        -- x2 Drop Rate: stage materials (Wisp Essence, Void Crystal) times this
+	Speed3Option = 3,        -- the game speed the x3 Speed pass unlocks
+}
+
+-- Is this product offered to a player whose profile is `profile` at unix time `now`? (a one-time
+-- product that was bought, or an OfferDays product after those days, is not)
+function Config.ProductOffered(key, profile, now)
+	local product = Config.Monetization.Products[key]
+	if not product then return false end
+	if product.OneTime and profile and profile.Flags and profile.Flags[key] then return false end
+	if product.OfferDays and profile and profile.Stats and profile.Stats.FirstJoin then
+		return now - profile.Stats.FirstJoin < product.OfferDays * 86400
+	end
+	return true
+end
+
+-- Can a stage hosted by `host` (a Player) run at game speed `speed`? x3 needs the x3 Speed pass once
+-- that pass exists (Id ~= 0); until then every speed is free.
+function Config.SpeedAllowed(speed, host)
+	local M = Config.Monetization
+	if speed ~= M.Speed3Option or M.Passes.Speed3.Id == 0 then return true end
+	return host ~= nil and host:GetAttribute("Pass_Speed3") == true
+end
+
+-- ===== Gold shop (#50) =====
+-- What Gold (from selling units and scrapping artifacts) buys. Gold is never sold for Robux.
+Config.GoldShopOrder = { "WispEssence10", "VoidCrystal1", "TraitStone1" }
+Config.GoldShop = {
+	WispEssence10 = { Name = "10 Wisp Essence", Gold = 20, Items = { WispEssence = 10 } },
+	VoidCrystal1 = { Name = "Void Crystal", Gold = 60, Items = { VoidCrystal = 1 } },
+	TraitStone1 = { Name = "Trait Stone", Gold = 150, Items = { TraitStone = 1 } },
+}
+
+-- Gems for `count` pulls (1 or 10) on a banner; VIP pays VipSummonDiscount less (rounded down)
+function Config.SummonCost(bannerId, count, isVip)
+	local banner = Config.Banners[bannerId]
+	if not banner then return nil end
+	local cost = count == 10 and banner.Cost10 or banner.Cost
+	if isVip then cost = math.floor(cost * (1 - Config.Monetization.VipSummonDiscount)) end
+	return cost
+end
+
+-- the product key and table for a developer product id (nil if unknown)
+function Config.ProductById(id)
+	for key, product in pairs(Config.Monetization.Products) do
+		if product.Id ~= 0 and product.Id == id then return key, product end
+	end
+	return nil
+end
 
 -- These accounts (UserIds) get one copy of every unit they don't own yet each time they join,
 -- Unobtainable ones (Lord Moon) included. For the team's own testing.
@@ -569,8 +1060,8 @@ Config.AllUnitsUserIds = {
 -- every new player starts with these units: { UnitName = copies }
 Config.StarterUnits = { Herobrine = 1 }
 Config.StarterGems = 300
--- Gold: earned by selling units (Config.Rarities[r].SellGold). Never sold for Robux.
--- What it can be spent on is still being decided (issue #50).
+-- Gold: earned by selling units (Config.Rarities[r].SellGold) and scrapping artifacts. Never sold for
+-- Robux. Spent in the Gold shop (Config.GoldShop).
 Config.GoldColor = Color3.fromRGB(255, 196, 60)
 Config.MaxUnitsOwned = 150   -- unit storage; summons are refused once it is full
 Config.LoadoutSlots = 6      -- equipped units: only these show up in the in-match shop (keys 1-6)
@@ -613,7 +1104,7 @@ Config.Banners = {
 		StartsAt = 1793491200, EndsAt = 1796083200, -- 1 Nov 2026 - 1 Dec 2026 (UTC)
 		Cost = 100, Cost10 = 900,
 		Rates = { Rare = 65, Epic = 28, Legendary = 6.5, Mythic = 0.5 },
-		Featured = { Legendary = "Voidseer" },
+		Featured = { Legendary = "Voidseer", Mythic = "EclipseKnight" }, -- Eclipse Knight is Limited: only here
 		RateUp = 0.5,
 		Pity = { Legendary = 50, Mythic = 300 },
 	},
@@ -675,12 +1166,18 @@ function Config.BannerRates(bannerId)
 end
 
 -- ===== Path helpers =====
--- The path comes from the parts named "1", "2", "3"... inside Workspace.Waypoints.
--- Move those parts in Studio to change where enemies walk.
+-- The path is Config.Path; without it, the parts named "1", "2", "3"... inside Workspace.Waypoints.
 local cachedPath
 
 function Config.GetPath()
 	if cachedPath then return cachedPath end
+	if Config.Path then
+		cachedPath = {}
+		for _, xz in ipairs(Config.Path) do
+			table.insert(cachedPath, Vector3.new(xz[1], Config.GroundY, xz[2]))
+		end
+		return cachedPath
+	end
 	local folder = workspace:WaitForChild("Waypoints", 10)
 	if not folder then return {} end
 	local list = {}
@@ -697,6 +1194,18 @@ function Config.GetPath()
 	end
 	cachedPath = result
 	return result
+end
+
+-- Makes `mapId` the current map: Config.Path / Config.Hills (and so GetPath, DistanceToPath, HillAt and
+-- CanPlace) are that map's from now on. Returns false for an unknown map.
+function Config.SetMap(mapId)
+	local map = Config.Maps[mapId]
+	if not map or not map.Path then return false end
+	Config.CurrentMap = mapId
+	Config.Path = map.Path
+	Config.Hills = map.Hills or {}
+	cachedPath = nil
+	return true
 end
 
 local function distToSegment(p, a, b)
@@ -720,14 +1229,27 @@ function Config.DistanceToPath(pos)
 	return best
 end
 
--- Can a unit be placed at this spot? Returns true, or false + reason.
-function Config.CanPlace(pos, towersFolder)
+-- The hill (Config.Hills) under this spot, or nil
+function Config.HillAt(pos)
+	for _, hill in ipairs(Config.Hills or {}) do
+		if Vector2.new(pos.X - hill.X, pos.Z - hill.Z).Magnitude <= hill.Radius then return hill end
+	end
+	return nil
+end
+
+-- Can unit `unitName` be placed at this spot? Returns true, or false + reason.
+-- (unitName = nil skips the hill rule.)
+function Config.CanPlace(pos, towersFolder, unitName)
 	local b = Config.Bounds
 	if not (pos.X >= b.MinX and pos.X <= b.MaxX and pos.Z >= b.MinZ and pos.Z <= b.MaxZ) then
 		return false, "Out of bounds"
 	end
 	if Config.DistanceToPath(pos) < Config.PathWidth / 2 + 2.5 then
 		return false, "Too close to the path"
+	end
+	local unit = unitName and Config.Units[unitName]
+	if unit and not Config.CanHitAir(unitName) and Config.HillAt(pos) then
+		return false, "Only units that can hit air can stand on hills"
 	end
 	if towersFolder then
 		local p2 = Vector2.new(pos.X, pos.Z)
