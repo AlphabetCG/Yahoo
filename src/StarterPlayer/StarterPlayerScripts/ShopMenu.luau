@@ -22,14 +22,14 @@ function ShopMenu.init(ui)
 
 	local tabs = make("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1 }, screen.content)
 	local list = make("ScrollingFrame", {
-		Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 1, -54), BackgroundColor3 = C.rgb(20, 24, 40), BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 1, -54), BackgroundColor3 = C.LIST_BACK, BorderSizePixel = 0,
 		ScrollBarThickness = 8, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
 	}, screen.content)
 	make("UIGridLayout", { CellSize = UDim2.fromOffset(240, 150), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 	make("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingLeft = UDim.new(0, 12), PaddingBottom = UDim.new(0, 10) }, list)
 	-- the BANNER tab's page (takes the list's place)
 	local bannerPage = make("Frame", {
-		Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 1, -54), BackgroundColor3 = C.rgb(20, 24, 40), BorderSizePixel = 0, Visible = false,
+		Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 1, -54), BackgroundColor3 = C.LIST_BACK, BorderSizePixel = 0, Visible = false,
 	}, screen.content)
 
 	local refresh -- defined below
@@ -45,8 +45,8 @@ function ShopMenu.init(ui)
 
 	-- one card. info = { Title, Desc, Robux, State = "buy" | "owned" | "soon", Icon, Ribbon, RibbonColor, Featured, OnBuy }
 	local function card(order, info)
-		local f = make("Frame", { LayoutOrder = order, BackgroundColor3 = info.Featured and C.rgb(84, 68, 40) or C.PANEL_LIGHT, BorderSizePixel = 0 }, list)
-		make("UIStroke", { Color = info.Featured and C.GOLD or C.PANEL_EDGE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+		local f = make("Frame", { LayoutOrder = order, BackgroundColor3 = info.Featured and C.CARD_FEATURED or C.CARD, BorderSizePixel = 0 }, list)
+		ui.steppedOutline(f, 3, info.Featured and C.GOLD or C.PANEL_EDGE)
 		local icon = MenuKit.icon(info.Icon, 4)
 		icon.Position = UDim2.fromOffset(10, 10)
 		icon.Parent = f
@@ -58,16 +58,15 @@ function ShopMenu.init(ui)
 			-- a small tag that sits on the card's top edge
 			local ribbon = label(f, {
 				AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, -9), Size = UDim2.fromOffset(104, 18),
-				BackgroundTransparency = 0, BackgroundColor3 = info.RibbonColor or C.RED_BTN, BorderSizePixel = 0,
+				BackgroundTransparency = 0, BackgroundColor3 = info.RibbonColor or ui.theme.roles.danger.Base, BorderSizePixel = 0,
 				Text = info.Ribbon, TextSize = 11, ZIndex = 3,
 			})
-			make("UIStroke", { Color = C.PANEL_EDGE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, ribbon)
+			ui.steppedOutline(ribbon, 2, C.PANEL_EDGE)
 		end
 		local state = info.State
 		-- state "poor" = a Gold offer the player can't afford yet (grey, but it still says why when pressed)
 		local text = state == "owned" and "OWNED" or (state == "soon" and "SOON" or (info.Price or ("R$ " .. fmt(info.Robux))))
-		local b = pixelButton(f, text, UDim2.new(1, -24, 0, 40), UDim2.new(0.5, 0, 1, -30), 20,
-			state == "buy" and C.GREEN_BTN or C.GREY_BTN, state == "buy" and C.GREEN_EDGE or nil, C.WHITE)
+		local b = pixelButton(f, text, UDim2.new(1, -24, 0, 44), UDim2.new(0.5, 0, 1, -32), 20, state == "buy" and "confirm" or "disabled")
 		if state == "poor" then b.MouseButton1Click:Connect(function() screen.say("Not enough Gold: sell units or scrap artifacts", C.RED) end) end
 		if state == "buy" then b.MouseButton1Click:Connect(info.OnBuy) end
 	end
@@ -154,7 +153,7 @@ function ShopMenu.init(ui)
 			Position = UDim2.fromOffset(14, 266), Size = UDim2.new(1, -28, 0, 24), TextSize = 16, TextColor3 = C.TEXT_DIM,
 			Text = ("x1  %s GEMS      x10  %s GEMS"):format(fmt(Config.SummonCost(bannerId, 1, vip)), fmt(Config.SummonCost(bannerId, 10, vip))),
 		})
-		local b = pixelButton(bannerPage, "OPEN SUMMON", UDim2.fromOffset(320, 60), UDim2.new(0.5, 0, 0, 334), 24, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
+		local b = pixelButton(bannerPage, "OPEN SUMMON", UDim2.fromOffset(320, 60), UDim2.new(0.5, 0, 0, 334), 24, "primary")
 		b.MouseButton1Click:Connect(function()
 			screen.close()
 			if openSummon then openSummon(bannerId) end
@@ -212,7 +211,7 @@ function ShopMenu.init(ui)
 						Title = product.Name, Desc = contents(product), Robux = product.Robux, Icon = productIcon(product),
 						State = bought and "owned" or (product.Id == 0 and "soon" or "buy"),
 						Ribbon = (product.OneTime and "ONE TIME") or (key == bestValue and "BEST VALUE") or nil,
-						RibbonColor = product.OneTime and C.rgb(150, 100, 255) or C.RED_BTN,
+						RibbonColor = product.OneTime and ui.theme.roles.special.Base or ui.theme.roles.danger.Base,
 						Featured = product.OneTime or key == bestValue,
 						OnBuy = function() MarketplaceService:PromptProductPurchase(player, product.Id) end,
 					})
@@ -232,7 +231,7 @@ function ShopMenu.init(ui)
 	end
 
 	refresh = function()
-		for name, b in pairs(tabButtons) do setButtonColor(b, name == tab and C.GREEN_BTN or C.BTN) end
+		for name, b in pairs(tabButtons) do setButtonColor(b, name == tab and "nav" or "neutral") end
 		showTab()
 	end
 	-- a pass bought during this session shows as OWNED at once

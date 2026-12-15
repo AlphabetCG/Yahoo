@@ -14,7 +14,7 @@ function IndexMenu.init(ui)
 	local make, label, pixelButton, setButtonColor = ui.make, ui.label, ui.pixelButton, ui.setButtonColor
 	local C = ui.colors
 	local I, A = Config.Index, Config.Artifacts
-	local screen = MenuKit.screen(ui, "INDEX", 900, 600, { icon = "Book", accent = C.rgb(80, 170, 220) })
+	local screen = MenuKit.screen(ui, "INDEX", 900, 600, { icon = "Book" })
 	local EMPTY = { Units = {}, Artifacts = {}, Claimed = {} }
 	local DARK = C.rgb(10, 12, 20) -- silhouettes
 	local STAT_ICONS = { Damage = "Sword", Range = "Target", Speed = "Bolt", Money = "Gold" } -- same as ArtifactMenu
@@ -56,12 +56,12 @@ function IndexMenu.init(ui)
 	-- units: cards on the left, details on the right
 	local unitPage = make("Frame", { Position = UDim2.fromOffset(0, 80), Size = UDim2.new(1, 0, 1, -80), BackgroundTransparency = 1 }, screen.content)
 	local grid = make("ScrollingFrame", {
-		Size = UDim2.new(0, 580, 1, 0), BackgroundColor3 = C.rgb(20, 24, 40), BorderSizePixel = 0,
+		Size = UDim2.new(0, 580, 1, 0), BackgroundColor3 = C.LIST_BACK, BorderSizePixel = 0,
 		ScrollBarThickness = 8, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
 	}, unitPage)
 	make("UIGridLayout", { CellSize = UDim2.fromOffset(130, 146), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, grid)
-	local details = make("Frame", { Position = UDim2.fromOffset(590, 0), Size = UDim2.new(1, -590, 1, 0), BackgroundColor3 = C.rgb(20, 24, 40), BorderSizePixel = 0 }, unitPage)
+	local details = make("Frame", { Position = UDim2.fromOffset(590, 0), Size = UDim2.new(1, -590, 1, 0), BackgroundColor3 = C.LIST_BACK, BorderSizePixel = 0 }, unitPage)
 
 	local artifactPage = make("Frame", { Position = UDim2.fromOffset(0, 80), Size = UDim2.new(1, 0, 1, -80), BackgroundTransparency = 1 }, screen.content)
 	make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, artifactPage)
@@ -143,7 +143,7 @@ function IndexMenu.init(ui)
 			local color = rarityColor(Config.Units[name].Rarity)
 			local card = make("TextButton", {
 				LayoutOrder = i, Text = "", AutoButtonColor = false, BorderSizePixel = 0,
-				BackgroundColor3 = name == selected and C.rgb(70, 84, 128) or (known and C.PANEL_LIGHT or C.PANEL),
+				BackgroundColor3 = name == selected and C.CARD_SELECTED or (known and C.CARD or C.SLOT),
 			}, grid)
 			make("UIStroke", { Color = name == selected and C.WHITE or color, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
 			MenuKit.sprite(ui, card, name, UDim2.new(0.5, 0, 0, 46), { height = 70, silhouette = not known and DARK or nil })
@@ -191,11 +191,9 @@ function IndexMenu.init(ui)
 			})
 			for n, stat in ipairs(A.StatOrder) do
 				local known = index.Artifacts[Config.ArtifactKey(rarity, stat)] ~= nil
-				local cell = make("Frame", {
-					Position = UDim2.fromOffset(204 + (n - 1) * 164, 2), Size = UDim2.fromOffset(154, 72), BorderSizePixel = 0,
-					BackgroundColor3 = known and C.PANEL_LIGHT or C.PANEL,
-				}, row)
-				make("UIStroke", { Color = known and def.Color or C.PANEL_EDGE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, cell)
+				-- one slot per artifact: dark and empty until found, then its icon in the rarity colour
+				local cell = ui.slot(row, { Position = UDim2.fromOffset(204 + (n - 1) * 164, 2), Size = UDim2.fromOffset(154, 72) })
+				if known then cell:FindFirstChildOfClass("UIStroke").Color = def.Color end
 				if known then
 					local icon = MenuKit.icon(STAT_ICONS[stat] or "Ring", 4, def.Color)
 					icon.AnchorPoint = Vector2.new(0.5, 0)
@@ -216,11 +214,11 @@ function IndexMenu.init(ui)
 	end
 
 	refresh = function()
-		for name, b in pairs(tabButtons) do setButtonColor(b, name == tab and C.BTN or C.GREY_BTN) end
+		for name, b in pairs(tabButtons) do setButtonColor(b, name == tab and "nav" or "neutral") end
 		unitPage.Visible, artifactPage.Visible = tab ~= "ARTIFACTS", tab == "ARTIFACTS"
 		local ready = #Config.IndexClaimable(index)
 		claimButton.Text = ready > 0 and ("CLAIM (%d)"):format(ready) or "CLAIM"
-		setButtonColor(claimButton, ready > 0 and C.GREEN_BTN or C.GREY_BTN)
+		setButtonColor(claimButton, ready > 0 and "confirm" or "disabled")
 
 		local normal, special = Config.IndexCounts(index)
 		if tab == "CHARACTERS" then

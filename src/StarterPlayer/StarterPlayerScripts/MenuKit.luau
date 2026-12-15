@@ -1,7 +1,7 @@
 -- MenuKit: the frame every main-menu screen shares (DAILY, SHOP, TRAIT ROLL, ARTIFACTS, QUESTS, INDEX): a dark backdrop,
 -- a pixel panel that shrinks to fit small screens and pops in when it opens, a header with an icon, the
 -- title and the player's Gems / Gold, an X button, a message line, and a helper that calls a
--- RemoteFunction and shows the server's answer. Built from ClientMain's UI kit (ui).
+-- RemoteFunction and shows the server's answer. Built from UIKit (passed in as `ui` by ClientMain).
 -- Also: small pixel icons (MenuKit.icon), unit sprites (MenuKit.sprite) and icon + number chips (MenuKit.chip).
 
 local TweenService = game:GetService("TweenService")
@@ -248,6 +248,216 @@ local ICONS = {
 			".x......",
 		},
 	},
+	-- UI icons (#72): they replace the emoji, which look different on every device
+	Heart = {
+		palette = { o = OUTLINE, r = rgb(232, 64, 80), l = rgb(255, 170, 176) },
+		rows = {
+			".ooo.ooo.",
+			"orlrorrro",
+			"orlrrrrro",
+			"orrrrrrro",
+			".orrrrro.",
+			"..orrro..",
+			"...oro...",
+			"....o....",
+		},
+	},
+	Skull = {
+		palette = { o = OUTLINE, w = rgb(236, 236, 228), d = rgb(40, 40, 52) },
+		rows = {
+			".oooooo.",
+			"owwwwwwo",
+			"owddwddo",
+			"owddwddo",
+			"owwwwwwo",
+			".owwwwo.",
+			".owdwdo.",
+			"..oooo..",
+		},
+	},
+	Star = {
+		palette = { o = rgb(120, 70, 10), y = rgb(255, 208, 60), l = rgb(255, 244, 180) },
+		rows = {
+			"....o....",
+			"...oyo...",
+			"ooooyoooo",
+			"oyyylyyyo",
+			".oyyyyyo.",
+			"..oyyyo..",
+			".oyyoyyo.",
+			".oo...oo.",
+		},
+	},
+	Potion = {
+		palette = { o = OUTLINE, d = rgb(150, 100, 60), w = rgb(200, 230, 255), p = rgb(232, 80, 150), l = rgb(255, 190, 220) },
+		rows = {
+			"..oooo..",
+			"..oddo..",
+			"..owwo..",
+			".owwwwo.",
+			"oppppppo",
+			"opplpppo",
+			"oppppppo",
+			".oooooo.",
+		},
+	},
+	Cash = {
+		palette = { o = rgb(20, 70, 36), g = rgb(110, 210, 110), d = rgb(60, 150, 70), l = rgb(210, 255, 200) },
+		rows = {
+			"........",
+			"oooooooo",
+			"ogdggdgo",
+			"oggllggo",
+			"oggllggo",
+			"ogdggdgo",
+			"oooooooo",
+			"........",
+		},
+	},
+	Lock = {
+		palette = { o = OUTLINE, g = rgb(170, 180, 200), y = rgb(255, 208, 84), d = rgb(150, 100, 20) },
+		rows = {
+			"..oooo..",
+			".og..go.",
+			".og..go.",
+			"oooooooo",
+			"oyyyyyyo",
+			"oyyddyyo",
+			"oyyyyyyo",
+			"oooooooo",
+		},
+	},
+	Unlock = {
+		palette = { o = OUTLINE, g = rgb(170, 180, 200), y = rgb(255, 208, 84), d = rgb(150, 100, 20) },
+		rows = {
+			"..oooo..",
+			".og..go.",
+			".og.....",
+			"oooooooo",
+			"oyyyyyyo",
+			"oyyddyyo",
+			"oyyyyyyo",
+			"oooooooo",
+		},
+	},
+	Clock = {
+		palette = { o = OUTLINE, w = rgb(236, 244, 255), d = rgb(40, 44, 60) },
+		rows = {
+			"..oooo..",
+			".owwwwo.",
+			"owwdwwwo",
+			"owwdwwwo",
+			"owwddwwo",
+			"owwwwwwo",
+			".owwwwo.",
+			"..oooo..",
+		},
+	},
+	-- the icons below use the tint ("x") so they match the button they sit on
+	Gear = {
+		palette = {},
+		rows = {
+			".x.xx.x.",
+			"xxxxxxxx",
+			".xxXXxx.",
+			"xxX..Xxx",
+			"xxX..Xxx",
+			".xxXXxx.",
+			"xxxxxxxx",
+			".x.xx.x.",
+		},
+	},
+	List = {
+		palette = {},
+		rows = {
+			"........",
+			"xx.xxxxx",
+			"........",
+			"xx.xxxxx",
+			"........",
+			"xx.xxxxx",
+			"........",
+			"........",
+		},
+	},
+	Arrow = {
+		palette = {},
+		rows = {
+			"...x....",
+			"...xx...",
+			"xxxxxx..",
+			"xxxxxxx.",
+			"xxxxxxx.",
+			"xxxxxx..",
+			"...xx...",
+			"...x....",
+		},
+	},
+	Play = {
+		palette = {},
+		rows = {
+			".x......",
+			".xx.....",
+			".xxx....",
+			".xxxx...",
+			".xxxx...",
+			".xxx....",
+			".xx.....",
+			".x......",
+		},
+	},
+	Pause = {
+		palette = {},
+		rows = {
+			"........",
+			".xx..xx.",
+			".xx..xx.",
+			".xx..xx.",
+			".xx..xx.",
+			".xx..xx.",
+			".xx..xx.",
+			"........",
+		},
+	},
+	Retry = {
+		palette = {},
+		rows = {
+			"..xxx.x.",
+			".x...xx.",
+			"x...xxx.",
+			"x.......",
+			"x......x",
+			"x......x",
+			".x....x.",
+			"..xxxx..",
+		},
+	},
+	Plus = {
+		palette = {},
+		rows = {
+			"........",
+			"...xx...",
+			"...xx...",
+			".xxxxxx.",
+			".xxxxxx.",
+			"...xx...",
+			"...xx...",
+			"........",
+		},
+	},
+	Minus = {
+		palette = {},
+		rows = {
+			"........",
+			"........",
+			"........",
+			".xxxxxx.",
+			".xxxxxx.",
+			"........",
+			"........",
+			"........",
+		},
+	},
 	Unknown = {
 		palette = { o = OUTLINE, g = rgb(150, 160, 190) },
 		rows = {
@@ -376,12 +586,11 @@ end
 --   panel, content (Frame below the header), say(text, color), call(remote, ...) -> success, a, b,
 --   floatText(text, color) (a big line that rises and fades), setProfile(p) (Gems / Gold in the header),
 --   open(), close(), isOpen(), onClose (set it to a function to hear about closing)
--- opts: icon = an ICONS name shown next to the title; accent = the header's colour
+-- opts: icon = an ICONS name shown next to the title
 function MenuKit.screen(ui, title, W, H, opts)
 	opts = opts or {}
 	local make, label, pixelButton, pixelPanel = ui.make, ui.label, ui.pixelButton, ui.pixelPanel
 	local C = ui.colors
-	local accent = opts.accent or C.GOLD
 	local DIM = 0.45 -- the backdrop's transparency while the screen is open
 	local screen = {}
 
@@ -408,28 +617,14 @@ function MenuKit.screen(ui, title, W, H, opts)
 		end
 	end)
 
-	-- header: a tinted strip with the Gems / Gold chips on the left and the icon + title in the middle
-	local header = make("Frame", {
-		Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 52),
-		BackgroundColor3 = accent:Lerp(C.BLACK, 0.68), BorderSizePixel = 0,
-	}, panel)
-	make("Frame", { Position = UDim2.new(0, 0, 1, -3), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = accent, BorderSizePixel = 0 }, header)
-	local _, gemsText = MenuKit.chip(ui, header, "Gem", UDim2.fromOffset(6, 4), UDim2.fromOffset(116, 21), 2, 15, C.rgb(120, 220, 255))
-	local _, goldText = MenuKit.chip(ui, header, "Gold", UDim2.fromOffset(6, 27), UDim2.fromOffset(116, 21), 2, 15, ui.Config.GoldColor)
+	-- header (UIKit.header): the gradient bar with the icon + title in the middle, the Gems / Gold chips
+	-- on the left (the same on every screen: no accent colour)
+	local header = ui.header(panel, title, { y = 6, icon = opts.icon })
+	local o = ui.theme.size.HEADER_OVERHANG
+	local _, gemsText = MenuKit.chip(ui, header, "Gem", UDim2.fromOffset(o + 6, 4), UDim2.fromOffset(116, 21), 2, 15, C.GEMS)
+	local _, goldText = MenuKit.chip(ui, header, "Gold", UDim2.fromOffset(o + 6, 27), UDim2.fromOffset(116, 21), 2, 15, ui.Config.GoldColor)
 
-	local titleRow = make("Frame", { Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 48), BackgroundTransparency = 1 }, panel)
-	make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder,
-	}, titleRow)
-	if opts.icon then
-		local icon = MenuKit.icon(opts.icon, 4)
-		icon.LayoutOrder = 1
-		icon.Parent = titleRow
-	end
-	label(titleRow, { LayoutOrder = 2, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 40), Text = title, TextSize = 30, TextColor3 = C.GOLD })
-
-	local closeButton = pixelButton(panel, "X", UDim2.fromOffset(40, 40), UDim2.new(1, -34, 0, 32), 20, C.RED_BTN, C.RED_EDGE, C.WHITE)
+	local closeButton = pixelButton(panel, "X", UDim2.fromOffset(44, 44), UDim2.new(1, -34, 0, 32), 20, "danger")
 	local message = label(panel, { Position = UDim2.new(0, 20, 1, -42), Size = UDim2.new(1, -40, 0, 30), TextScaled = true, TextColor3 = C.TEXT_DIM, Text = "" })
 	make("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 10 }, message)
 

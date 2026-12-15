@@ -41,12 +41,10 @@ function BannerMenu.init(ui)
 	end
 	dim:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
-	label(panel, { Position = UDim2.fromOffset(0, 14), Size = UDim2.new(1, 0, 0, 40), Text = "SUMMON", TextSize = 34, TextColor3 = C.GOLD })
-	local gemsLabel = label(panel, {
-		Position = UDim2.fromOffset(24, 20), Size = UDim2.fromOffset(240, 30), Text = "", TextSize = 20,
-		TextColor3 = C.rgb(120, 220, 255), TextXAlignment = Enum.TextXAlignment.Left,
-	})
-	local closeButton = pixelButton(panel, "X", UDim2.fromOffset(40, 40), UDim2.new(1, -38, 0, 34), 20, C.RED_BTN, C.RED_EDGE, C.WHITE)
+	local header = ui.header(panel, "SUMMON", { y = 6, icon = "Star" })
+	-- the player's Gems, on the left of the header (no +: the SHOP is a separate screen)
+	local gemsLabel = select(2, ui.currencyBar(header, "Gem", UDim2.fromOffset(ui.theme.size.HEADER_OVERHANG + 8, 8), UDim2.fromOffset(170, 36), C.GEMS))
+	local closeButton = pixelButton(panel, "X", UDim2.fromOffset(44, 44), UDim2.new(1, -34, 0, 32), 20, "danger")
 	local message = label(panel, { Position = UDim2.new(0, 20, 1, -40), Size = UDim2.new(1, -40, 0, 26), TextSize = 17, TextColor3 = C.TEXT_DIM, Text = "" })
 	local function say(text, color)
 		message.Text = text or ""
@@ -89,14 +87,14 @@ function BannerMenu.init(ui)
 	local show -- the banner page; defined below
 
 	-- ===== rates popup =====
-	local ratesBox = pixelPanel(panel, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(460, 420), Visible = false, ZIndex = 20 })
-	local ratesTitle = label(ratesBox, { Position = UDim2.fromOffset(0, 12), Size = UDim2.new(1, 0, 0, 30), TextSize = 22, TextColor3 = C.GOLD, Text = "RATES", ZIndex = 21 })
+	local ratesBox = pixelPanel(panel, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(480, 440), Visible = false, ZIndex = 20 })
+	local ratesTitle = select(2, ui.header(ratesBox, "RATES", { y = 6, height = 44, textSize = 22 }))
 	local ratesList = make("ScrollingFrame", {
-		Position = UDim2.fromOffset(16, 50), Size = UDim2.new(1, -32, 1, -120), BackgroundTransparency = 1, BorderSizePixel = 0,
+		Position = UDim2.fromOffset(16, 60), Size = UDim2.new(1, -32, 1, -130), BackgroundTransparency = 1, BorderSizePixel = 0,
 		ScrollBarThickness = 6, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 21,
 	}, ratesBox)
 	make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, ratesList)
-	local ratesClose = pixelButton(ratesBox, "OK", UDim2.fromOffset(140, 44), UDim2.new(0.5, 0, 1, -38), 20)
+	local ratesClose = pixelButton(ratesBox, "OK", UDim2.fromOffset(140, 48), UDim2.new(0.5, 0, 1, -38), 20, "confirm")
 	ratesClose.ZIndex = 21
 	ratesClose.MouseButton1Click:Connect(function() ratesBox.Visible = false end)
 
@@ -204,35 +202,41 @@ function BannerMenu.init(ui)
 			table.insert(parts, ('<font color="#%s">%s %s</font>'):format(Config.Rarities[row.Rarity].Color:ToHex(), string.upper(row.Rarity), percent(row.Chance)))
 		end
 		label(body, { Position = UDim2.fromOffset(0, 240), Size = UDim2.new(1, -110, 0, 26), RichText = true, Text = table.concat(parts, "   "), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left })
-		local ratesButton = pixelButton(body, "RATES", UDim2.fromOffset(100, 32), UDim2.new(1, -50, 0, 253), 15)
+		local ratesButton = pixelButton(body, "RATES", UDim2.fromOffset(100, 36), UDim2.new(1, -50, 0, 253), 15, "nav")
 		ratesButton.MouseButton1Click:Connect(function() showRates(bannerId) end)
 
-		-- pity progress
+		-- pity progress: one stat bar per rarity with a pity, filling up as the guarantee gets closer
 		local counters = profile and profile.Summon and profile.Summon.Pity and profile.Summon.Pity[bannerId] or {}
-		local pityLines = {}
+		local pityRow = 0
 		for _, row in ipairs(Config.BannerRates(bannerId)) do
 			local limit = banner.Pity and banner.Pity[row.Rarity]
-			if limit then
-				table.insert(pityLines, ("%s GUARANTEED WITHIN %d PULLS"):format(string.upper(row.Rarity), limit - (counters[row.Rarity] or 0)))
+			if limit and pityRow < 2 then
+				local count = counters[row.Rarity] or 0
+				local bar = ui.statBar(body, "Star", UDim2.fromOffset(0, 278 + pityRow * 30), UDim2.new(1, 0, 0, 26), Config.Rarities[row.Rarity].Color)
+				bar.set(count / limit, ("%s GUARANTEED WITHIN %d PULLS"):format(string.upper(row.Rarity), limit - count))
+				pityRow += 1
 			end
 		end
-		label(body, { Position = UDim2.fromOffset(0, 276), Size = UDim2.new(1, 0, 0, 44), Text = table.concat(pityLines, "\n"), TextSize = 15, TextColor3 = C.TEXT_DIM, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
 
 		-- pull buttons
 		local gems = profile and profile.Gems or 0
 		-- VIP pays less (Config.SummonCost; the server charges the same)
 		local vip = ui.player:GetAttribute("Pass_VIP") == true
 		local cost1, cost10 = Config.SummonCost(bannerId, 1, vip), Config.SummonCost(bannerId, 10, vip)
-		local one = pixelButton(body, ("x1   %s GEMS"):format(fmt(cost1)), UDim2.fromOffset(250, 64), UDim2.new(0, 130, 0, 370), 22, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
-		local ten = pixelButton(body, ("x10   %s GEMS"):format(fmt(cost10)), UDim2.fromOffset(250, 64), UDim2.new(1, -130, 0, 370), 22, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
-		setButtonColor(one, gems >= cost1 and C.GREEN_BTN or C.GREY_BTN)
-		setButtonColor(ten, gems >= cost10 and C.GREEN_BTN or C.GREY_BTN)
+		-- SUMMON x1 (blue) and x10 (pink), the price next to a gem icon; grey when the player can't pay
+		label(body, { Position = UDim2.fromOffset(0, 334), Size = UDim2.new(1, 0, 0, 20), Text = "SUMMON", TextSize = 18, TextColor3 = C.GOLD })
+		local one = pixelButton(body, ("x1     %s"):format(fmt(cost1)), UDim2.fromOffset(250, 64), UDim2.new(0, 130, 0, 384), 26, "nav")
+		local ten = pixelButton(body, ("x10     %s"):format(fmt(cost10)), UDim2.fromOffset(250, 64), UDim2.new(1, -130, 0, 384), 26, "special")
+		setButtonColor(one, gems >= cost1 and "nav" or "disabled")
+		setButtonColor(ten, gems >= cost10 and "special" or "disabled")
+		ui.setIcon(one, "Gem", 3, nil, true)
+		ui.setIcon(ten, "Gem", 3, nil, true)
 		one.MouseButton1Click:Connect(function() pull(bannerId, 1) end)
 		ten.MouseButton1Click:Connect(function() pull(bannerId, 10) end)
 	end
 
 	show = function()
-		gemsLabel.Text = "GEMS: " .. fmt(profile and profile.Gems or 0)
+		gemsLabel.Text = fmt(profile and profile.Gems or 0)
 		for _, c in ipairs(tabs:GetChildren()) do
 			if c:IsA("GuiButton") then c:Destroy() end
 		end
@@ -244,7 +248,7 @@ function BannerMenu.init(ui)
 			tab.AnchorPoint = Vector2.new(0, 0)
 			tab.LayoutOrder = i
 			tab.TextWrapped = true
-			setButtonColor(tab, id == selected and (banner.Color or C.GREEN_BTN) or C.BTN)
+			setButtonColor(tab, id == selected and "nav" or "neutral")
 			tab.MouseButton1Click:Connect(function()
 				selected = id
 				ratesBox.Visible = false
@@ -276,7 +280,7 @@ function BannerMenu.init(ui)
 	function api.setProfile(p)
 		profile = p
 		if dim.Visible and not stage.isOpen() then show() end
-		if dim.Visible then gemsLabel.Text = "GEMS: " .. fmt(p.Gems or 0) end
+		if dim.Visible then gemsLabel.Text = fmt(p.Gems or 0) end
 	end
 	return api
 end

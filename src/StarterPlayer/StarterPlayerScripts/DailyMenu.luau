@@ -14,10 +14,10 @@ function DailyMenu.init(ui)
 	local Config, Remote = ui.Config, ui.Remote
 	local make, label, pixelButton, setButtonColor, fmt = ui.make, ui.label, ui.pixelButton, ui.setButtonColor, ui.fmt
 	local C = ui.colors
-	local screen = MenuKit.screen(ui, "DAILY REWARDS", 860, 450, { icon = "Calendar", accent = C.rgb(232, 96, 96) })
+	local screen = MenuKit.screen(ui, "DAILY REWARDS", 860, 450, { icon = "Calendar" })
 	local profile = nil
 	local rewards = Config.Daily.Rewards
-	local GEM_COLOR = C.rgb(120, 220, 255)
+	local GEM_COLOR = C.GEMS
 	local CARD_GAP, CARD_W = 8, 100 -- the last day's card takes the width that is left
 
 	local function today()
@@ -52,7 +52,7 @@ function DailyMenu.init(ui)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, CARD_GAP), SortOrder = Enum.SortOrder.LayoutOrder }, row)
 	local streakLabel = label(screen.content, { Position = UDim2.fromOffset(0, 208), Size = UDim2.new(1, 0, 0, 24), TextScaled = true, TextColor3 = C.TEXT_DIM, Text = "" })
 	make("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 9 }, streakLabel)
-	local claimButton = pixelButton(screen.content, "CLAIM", UDim2.fromOffset(300, 60), UDim2.new(0.5, 0, 0, 270), 30, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
+	local claimButton = pixelButton(screen.content, "CLAIM", UDim2.fromOffset(300, 60), UDim2.new(0.5, 0, 0, 270), 30, "confirm")
 	local countdown = label(screen.content, { Position = UDim2.fromOffset(0, 306), Size = UDim2.new(1, 0, 0, 22), TextSize = 15, TextColor3 = C.TEXT_DIM, Text = "" })
 
 	local function refresh()
@@ -65,7 +65,7 @@ function DailyMenu.init(ui)
 			local big = i == #rewards -- the last day is the big prize
 			local card = make("Frame", {
 				LayoutOrder = i, Size = UDim2.fromOffset(big and lastWidth or CARD_W, 200), BorderSizePixel = 0,
-				BackgroundColor3 = isToday and C.rgb(48, 96, 64) or (done and C.rgb(24, 28, 44) or (big and C.rgb(84, 68, 40) or C.PANEL_LIGHT)),
+				BackgroundColor3 = isToday and C.CARD_READY or (done and C.CARD_DONE or (big and C.CARD_FEATURED or C.CARD)),
 			}, row)
 			local stroke = make("UIStroke", {
 				Color = (isToday or big) and C.GOLD or C.PANEL_EDGE, Thickness = isToday and 4 or 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
@@ -98,6 +98,12 @@ function DailyMenu.init(ui)
 				Position = UDim2.new(0, 0, 1, -32), Size = UDim2.new(1, 0, 0, 24), TextSize = 14,
 				Text = done and "CLAIMED" or (isToday and "TODAY" or ""), TextColor3 = done and C.GREEN or C.GOLD,
 			})
+			if big then
+				-- the big prize: a crown in the corner
+				local crown = MenuKit.icon("Crown", 3)
+				crown.Position = UDim2.fromOffset(8, 8)
+				crown.Parent = card
+			end
 			if done then
 				local check = MenuKit.icon("Check", 3)
 				check.AnchorPoint = Vector2.new(1, 0)
@@ -107,7 +113,7 @@ function DailyMenu.init(ui)
 		end
 		claimButton.Text = claimable and "CLAIM" or "COME BACK TOMORROW"
 		claimButton.TextSize = claimable and 30 or 18
-		setButtonColor(claimButton, claimable and C.GREEN_BTN or C.GREY_BTN)
+		setButtonColor(claimButton, claimable and "confirm" or "disabled")
 		streakLabel.Text = ("DAY %d OF %d CLAIMED   -   MISSING A DAY ONLY PAUSES YOUR STREAK"):format(claimable and day - 1 or day, #rewards)
 	end
 

@@ -487,23 +487,50 @@ local function updateBar(vis)
 	end
 end
 
--- the base's health bar ("BASE" + lives left), above the castle on the entity layer
+-- the base's health bar ("BASE" + lives left) with a pixel heart at its left end (#74), above the
+-- castle on the entity layer
+local HEART = { -- art pixels, "x" = red
+	".xx.xx.",
+	"xxxxxxx",
+	"xxxxxxx",
+	".xxxxx.",
+	"..xxx..",
+	"...x...",
+}
 local function buildCastleBar()
 	if not castle then return end
 	local bw, bh, nameH, textSize = 44, 10, 9, 7
+	local hw = #HEART[1] + 2 -- the heart and its outline
+	local total = hw + 1 + bw
 	local root = Instance.new("Frame")
 	root.Name = "BaseHealthBar"
 	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
-	root.Position = UDim2.fromOffset(math.floor((castle.x0 + castle.x1 - bw) / 2), castle.z0 - bh - nameH - 2)
-	root.Size = UDim2.fromOffset(bw, nameH + bh)
+	root.Position = UDim2.fromOffset(math.floor((castle.x0 + castle.x1 - total) / 2), castle.z0 - bh - nameH - 2)
+	root.Size = UDim2.fromOffset(total, nameH + bh)
 	root.ZIndex = 2900 -- over the enemies and units, under the placement preview
 	root.Parent = entityScaler
-	barText(root, 0, 0, bw, nameH, "BASE", textSize)
-	rect(root, 0, nameH, bw, bh, BLACK)
-	rect(root, 1, nameH + 1, bw - 2, bh - 2, BAR_BACK)
-	castle.fill = rect(root, 1, nameH + 1, bw - 2, bh - 2, BAR_FILL)
-	castle.label = barText(root, 0, nameH, bw, bh, "", textSize)
+	-- the heart: each row's run of pixels, first in black one pixel wider all round (the outline), then red
+	local hy = nameH + math.floor((bh - #HEART) / 2)
+	for pass = 1, 2 do
+		for y, row in ipairs(HEART) do
+			for x0, after in row:gmatch("()x+()") do
+				local w = after - x0
+				if pass == 1 then
+					rect(root, x0 - 1, hy + y - 2, w + 2, 3, BLACK)
+				else
+					rect(root, x0, hy + y - 1, w, 1, rgb(232, 64, 80))
+				end
+			end
+		end
+	end
+	rect(root, 2, hy + 1, 1, 1, rgb(255, 170, 176)) -- shine
+	local bx = hw + 1
+	barText(root, bx, 0, bw, nameH, "BASE", textSize)
+	rect(root, bx, nameH, bw, bh, BLACK)
+	rect(root, bx + 1, nameH + 1, bw - 2, bh - 2, BAR_BACK)
+	castle.fill = rect(root, bx + 1, nameH + 1, bw - 2, bh - 2, BAR_FILL)
+	castle.label = barText(root, bx, nameH, bw, bh, "", textSize)
 	castle.barMax, castle.barH = bw - 2, bh - 2
 	castle.root = root
 end

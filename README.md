@@ -76,10 +76,14 @@ src/
     Lobby.luau                Lobby rooms: privacy, invites, kicks, matchmaking, start
     Banners.luau              Banner rolls (rarity, rate-up, pity) + a pull simulation
   StarterPlayer/StarterPlayerScripts/
-    ClientMain.client.luau    All UI: menu, HUD, shop, upgrade panel, settings, inventory, result screen, input
+    ClientMain.client.luau    Main menu, HUD, shop, upgrade panel, settings, result screen, input
+    UITheme.luau              Every UI colour, button role, outline, spacing and text size
+    UIKit.luau                Shared UI components: panel, button (by role), header, tabs, toggle, stat bar,
+                              slot, currency bar, speech bubble, loading bar
+    MenuKit.luau              Pixel icons + the shared frame for the menu screens (MenuKit.screen)
+    InventoryMenu.luau        INVENTORY screen: loadout, units, details, materials
     PlayMenu.luau             PLAY flow UI: mode > map > stage > lobby room, invite popups
     BannerMenu.luau           SUMMON screen: banners, rates, pity, x1 / x10, results reveal
-    MenuKit.luau              Shared frame for the DAILY / SHOP / TRAIT ROLL / ARTIFACTS screens
     DailyMenu.luau            DAILY screen + popup     ShopMenu.luau   SHOP screen
     TraitMenu.luau            TRAIT ROLL screen        ArtifactMenu.luau   ARTIFACTS screen
     QuestMenu.luau            QUESTS screen            IndexMenu.luau   INDEX screen
