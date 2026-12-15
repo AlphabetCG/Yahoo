@@ -1,5 +1,11 @@
--- PixelArt: all the pixel-art sprites in the game, drawn with plain colored Frames.
--- (No image uploads needed. One "art pixel" = 1 unit; the screen scales it with a UIScale.)
+-- PixelArt: all the sprites in the game. One "art pixel" = 1 unit; the screen scales it with a UIScale.
+-- A sprite is either
+--   * a character grid drawn with plain colored Frames (defs below, no uploads needed), or
+--   * an uploaded image, for units that set Config.Units[name].Image (see Config) - this wins
+--     over the grid, so a unit can switch to its image as soon as the asset id is filled in.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local PixelArt = {}
 
@@ -19,6 +25,7 @@ function PixelArt.rect(parent, x, y, w, h, color, transparency)
 	return f
 end
 local rect = PixelArt.rect
+local WHITE_PX = Color3.new(1, 1, 1)
 
 -- Turns a character grid into a Frame made of as few rectangles as possible
 local function buildGrid(rows, palette, flip)
@@ -104,6 +111,22 @@ defs.Herobrine = {
 	},
 }
 
+-- Placeholder units (#65): the Herobrine block figure in other colours, until they get their own
+-- drawing. hair, skin, shirt, shirtShade, pants, eyes
+local function blockFigure(hair, skin, shirt, shirtShade, pants, eyes)
+	return {
+		rows = defs.Herobrine.rows,
+		palette = {
+			k = rgb(24, 18, 26), y = hair, s = skin, S = skin:Lerp(Color3.new(0, 0, 0), 0.22),
+			w = eyes, c = shirt, C = shirtShade, n = pants, g = rgb(60, 56, 64),
+		},
+	}
+end
+defs.Slinger = blockFigure(rgb(196, 150, 70), rgb(222, 176, 136), rgb(126, 166, 78), rgb(88, 124, 56), rgb(120, 88, 58), rgb(40, 34, 50))
+defs.Skyhunter = blockFigure(rgb(236, 240, 250), rgb(214, 170, 132), rgb(90, 170, 236), rgb(56, 120, 190), rgb(48, 60, 96), rgb(30, 60, 110))
+defs.Longshot = blockFigure(rgb(60, 30, 40), rgb(200, 150, 120), rgb(200, 56, 84), rgb(140, 34, 58), rgb(40, 36, 48), rgb(255, 230, 120))
+defs.EclipseKnight = blockFigure(rgb(26, 22, 40), rgb(170, 150, 190), rgb(96, 60, 170), rgb(60, 36, 116), rgb(30, 26, 48), rgb(255, 196, 40))
+
 -- Voidseer: spiky white hair, black blindfold, dark high-collar coat, one hand raised (16 x 22)
 defs.Voidseer = {
 	rows = {
@@ -138,6 +161,138 @@ defs.Voidseer = {
 	},
 }
 
+-- Zaruto (Epic): spiky blond hair, forehead plate, whisker marks, black-and-orange jacket (16 x 23)
+defs.Zaruto = {
+	rows = {
+		"...k...kk...k...",
+		"..kyk.kyyk.kyk..",
+		".kyyykyyyykyyyk.",
+		".kyyyyyyyyyyyyk.",
+		"kyyYyyyyyyyyYyyk",
+		"kyybbmmmmmmbbyyk",
+		"kyybbmmMMmmbbyyk",
+		".kybbbbbbbbbbyk.",
+		"..kssssssssssk..",
+		"..kseesssseesk..",
+		"..kwsssssssswk..",
+		"..kSwsssssswSk..",
+		"..kkjjjjjjjjkk..",
+		"..kjjjjjzjjjjk..",
+		"..kjssjjzjssjk..",
+		"..kjjjjjzjjjjk..",
+		"..kooooozooook..",
+		"..kOooooOzooOk..",
+		"..kkkkkkkkkkkk..",
+		"..kooookkooook..",
+		"..kttookkooook..",
+		"..kooookkooook..",
+		"..kggggkkggggk..",
+	},
+	palette = { k = rgb(20, 16, 28), y = rgb(250, 218, 70), Y = rgb(222, 170, 40), b = rgb(36, 34, 48), m = rgb(196, 200, 210), M = rgb(110, 114, 130), s = rgb(246, 206, 170), S = rgb(214, 168, 134), e = rgb(50, 90, 210), w = rgb(200, 120, 110), j = rgb(40, 38, 52), z = rgb(150, 150, 162), o = rgb(240, 132, 44), O = rgb(200, 98, 30), t = rgb(236, 236, 240), g = rgb(96, 66, 50) },
+}
+
+-- Fluffy (Epic): straw hat with a red band, big grin, red vest, blue shorts, sandals (16 x 22)
+defs.Fluffy = {
+	rows = {
+		"....kkkkkkkk....",
+		"...khhhhhhhhk...",
+		"...krrrrrrrrk...",
+		"..khhhhhhhhhhk..",
+		"khhhhhhhhhhhhhhk",
+		".kkaaaaaaaaaakk.",
+		"..kassssssssak..",
+		"..kssdssssdssk..",
+		"..kssqwwwwqcsk..",
+		"..kssqTTTTqssk..",
+		"..ksssqqqqsssk..",
+		".ksvvvvssvvvvsk.",
+		".ksvvvvyvvvvvsk.",
+		".ksvvvvvvvvvvsk.",
+		".kssvvvyvvvvssk.",
+		"..kvvvvvvvvvvk..",
+		"..kbbbbbbbbbbk..",
+		"..kbbbbkkbbbbk..",
+		"..kwwwwkkwwwwk..",
+		"...ksssk.ksssk..",
+		"...ksssk.ksssk..",
+		"..kgggk..kgggk..",
+	},
+	palette = { k = rgb(20, 16, 28), h = rgb(240, 196, 70), r = rgb(190, 40, 46), a = rgb(26, 24, 30), s = rgb(246, 206, 170), d = rgb(20, 16, 28), q = rgb(110, 30, 34), w = rgb(255, 255, 255), T = rgb(222, 100, 110), c = rgb(200, 50, 50), v = rgb(186, 40, 46), y = rgb(250, 210, 60), b = rgb(70, 110, 200), g = rgb(110, 72, 50) },
+}
+
+-- Ichitoe (Epic): spiky orange hair, black robe with a white sash, huge blade on his back (18 x 21)
+defs.Ichitoe = {
+	rows = {
+		"...k..kk..k.......",
+		"..kok.kook.kok....",
+		".koookooookoook...",
+		".kooooooooooook...",
+		"koooOooooooOoook..",
+		"kooooooooooooook..",
+		".kosssssssssok..kk",
+		"..ksdssssdssk..kWk",
+		"..ksssssssssk.kWGk",
+		"...kssssssskk.kWGk",
+		"..kxxxwwwxxxxkkWGk",
+		".kxxxxxwxRxxxxkWGk",
+		".ksxxxxxRxxxxsxkGk",
+		".kkxxxxRxxxxxkkWGk",
+		"..kxWWWWWWWxxk.kGk",
+		"..kxxxxxxxxxxk..kk",
+		"..kxxxxxxxxxxk....",
+		"..kxxxxkkxxxxk....",
+		"..kxxxxkkxxxxk....",
+		"..kxxxk..kxxxk....",
+		"..kwggk..kggwk....",
+	},
+	palette = { k = rgb(20, 16, 28), o = rgb(250, 140, 40), O = rgb(214, 104, 24), s = rgb(246, 206, 170), d = rgb(30, 24, 28), x = rgb(36, 34, 44), w = rgb(240, 240, 244), R = rgb(170, 40, 44), W = rgb(236, 236, 242), G = rgb(150, 152, 164), g = rgb(150, 104, 60) },
+}
+-- Summon chest, in two pieces so the lid can fly open: lid (20 x 7) above the base (20 x 8)
+local CHEST_PALETTE = {
+	k = rgb(46, 30, 16), w = rgb(176, 112, 52), W = rgb(140, 86, 38),
+	g = rgb(236, 186, 78), G = rgb(196, 146, 52), l = rgb(255, 236, 160),
+}
+defs.ChestLid = {
+	rows = {
+		"........kkkk........",
+		"........kGGk........",
+		".kkkkkkkkkkkkkkkkkk.",
+		".kGggggggggggggggGk.",
+		".kgwwwwgwwwwgwwwwgk.",
+		".kgwwwwgwwwwgwwwwgk.",
+		".kkkkkkkkkkkkkkkkkk.",
+	},
+	palette = CHEST_PALETTE,
+}
+defs.ChestBase = {
+	rows = {
+		".kgwwwwgkkkkgwwwwgk.",
+		".kgwwwwgkllkgwwwwgk.",
+		".kgWwwwgkGGkgwwwWgk.",
+		".kgwwwwgkkkkgwwwwgk.",
+		".kgwwwwgwwwwgwwwwgk.",
+		".kgWwwwgwwwwgwwwWgk.",
+		".kGggggggggggggggGk.",
+		".kkkkkkkkkkkkkkkkkk.",
+	},
+	palette = CHEST_PALETTE,
+}
+
+-- Colours for every enemy sprite: built from the tier colour (opts.color)
+local function enemyPalette(opts)
+	local c = opts.color or rgb(70, 190, 70)
+	return {
+		k = c:Lerp(Color3.new(0, 0, 0), 0.68),
+		l = c:Lerp(Color3.new(1, 1, 1), 0.5),
+		m = c,
+		d = c:Lerp(Color3.new(0, 0, 0), 0.3),
+		w = Color3.new(1, 1, 1),
+		e = rgb(30, 30, 50),
+		a = rgb(118, 124, 140), -- armour (Tank)
+		f = rgb(236, 240, 255), -- wings (Flyer)
+	}
+end
+
 -- Wisp: the enemy. Its color comes from the enemy tier (12 x 12)
 defs.Wisp = {
 	rows = {
@@ -154,17 +309,59 @@ defs.Wisp = {
 		"..kddddddk..",
 		"..kk.kk.kk..",
 	},
-	palette = function(opts)
-		local c = opts.color or rgb(70, 190, 70)
-		return {
-			k = c:Lerp(Color3.new(0, 0, 0), 0.68),
-			l = c:Lerp(Color3.new(1, 1, 1), 0.5),
-			m = c,
-			d = c:Lerp(Color3.new(0, 0, 0), 0.3),
-			w = Color3.new(1, 1, 1),
-			e = rgb(30, 30, 50),
-		}
-	end,
+	palette = function(opts) return enemyPalette(opts) end,
+}
+
+-- Enemy types (Config.EnemyTypes): same tier colours as the wisp
+-- Runner: small and quick (10 x 9)
+defs.Runner = {
+	rows = {
+		"....kk....",
+		"...kllk...",
+		"..kllmmk..",
+		".klmmmmmk.",
+		"kmwemwemmk",
+		"kmmmmmmmk.",
+		".kdmmmmdk.",
+		"..kddddk..",
+		"...k.k....",
+	},
+	palette = function(opts) return enemyPalette(opts) end,
+}
+-- Tank: big, with grey armour plates (14 x 12)
+defs.Tank = {
+	rows = {
+		"......kk......",
+		".....kllk.....",
+		"....kllmmk....",
+		"..kkllmmmmkk..",
+		".kaakmmmmkaak.",
+		"kaaamwemwemaak",
+		"kaaammmmmmmaak",
+		"kaaammmmmmmaak",
+		".kaadmmmmmdak.",
+		"..kkddddddkk..",
+		"..kaak..kaak..",
+		"..kkkk..kkkk..",
+	},
+	palette = function(opts) return enemyPalette(opts) end,
+}
+-- Flyer: a wisp with wings (12 x 11); drawn floating above its shadow
+defs.Flyer = {
+	rows = {
+		".....kk.....",
+		"....kllk....",
+		"kk..kllk..kk",
+		"kffkllmmkffk",
+		"kfffkmmmkffk",
+		".kfkmmmmmkfk",
+		"..kmwemwemk.",
+		"..kmmmmmmmk.",
+		"..kdmmmmmdk.",
+		"...kddddk...",
+		"....kkkk....",
+	},
+	palette = function(opts) return enemyPalette(opts) end,
 }
 
 -- Little gold arrow shown above the selected unit (7 x 4)
@@ -179,17 +376,85 @@ defs.Arrow = {
 }
 
 local templates = {}
+local PLACEHOLDER_W, PLACEHOLDER_H = 14, 18
 
--- Returns a fresh copy of a sprite. opts: flip (mirror left-right), tier + color (Wisp)
+-- The unit's uploaded image settings, or nil when it should use its character grid
+local function imageDef(name)
+	local unit = Config.Units[name] or Config.Sprites[name] -- Sprites: summons and other non-unit images
+	local image = unit and unit.Image
+	if type(image) == "table" and type(image.Id) == "string" and image.Id ~= "" then
+		return image
+	end
+	return nil
+end
+
+-- An ImageLabel showing one frame of an uploaded sprite (sheet). Pixelated, so it stays crisp when zoomed.
+local function buildImage(image, opts)
+	local frames = image.Frames or {}
+	local cell = frames[opts.frame or "Idle"] or frames.Idle or { 0, 0 }
+	local fw, fh = image.FrameSize[1], image.FrameSize[2]
+	local label = Instance.new("ImageLabel")
+	label.BackgroundTransparency = 1
+	label.BorderSizePixel = 0
+	label.Image = image.Id
+	label.ResampleMode = Enum.ResamplerMode.Pixelated
+	label.ScaleType = Enum.ScaleType.Stretch
+	label.Size = UDim2.fromOffset(image.Size[1], image.Size[2])
+	if opts.flip then
+		-- a negative rect width mirrors the image: start at the frame's right edge
+		label.ImageRectOffset = Vector2.new((cell[1] + 1) * fw, cell[2] * fh)
+		label.ImageRectSize = Vector2.new(-fw, fh)
+	else
+		label.ImageRectOffset = Vector2.new(cell[1] * fw, cell[2] * fh)
+		label.ImageRectSize = Vector2.new(fw, fh)
+	end
+	return label
+end
+
+-- Grey "?" box for a unit that has neither an image nor a character grid yet
+local function buildPlaceholder()
+	local root = Instance.new("Frame")
+	root.BackgroundTransparency = 1
+	root.BorderSizePixel = 0
+	root.Size = UDim2.fromOffset(PLACEHOLDER_W, PLACEHOLDER_H)
+	rect(root, 0, 0, PLACEHOLDER_W, PLACEHOLDER_H, rgb(20, 16, 28))
+	rect(root, 1, 1, PLACEHOLDER_W - 2, PLACEHOLDER_H - 2, rgb(120, 124, 140))
+	rect(root, 5, 4, 4, 1, WHITE_PX)
+	rect(root, 8, 5, 1, 3, WHITE_PX)
+	rect(root, 6, 8, 2, 1, WHITE_PX)
+	rect(root, 6, 9, 1, 2, WHITE_PX)
+	rect(root, 6, 12, 1, 1, WHITE_PX)
+	return root
+end
+
+-- Returns a fresh copy of a sprite.
+-- opts: flip (mirror left-right), tier + color (Wisp), frame ("Idle" / "Attack"... for image sprite sheets),
+--       silhouette (a Color3: the whole sprite in that one colour; used for player-colour outlines)
 function PixelArt.sprite(name, opts)
 	opts = opts or {}
+	local image = imageDef(name)
 	local def = defs[name]
-	assert(def, "PixelArt: unknown sprite " .. tostring(name))
-	local key = name .. "|" .. tostring(opts.tier or 0) .. "|" .. (opts.flip and "f" or "n")
+	local key = table.concat({
+		name, tostring(opts.tier or 0), opts.flip and "f" or "n",
+		image and ("img:" .. image.Id .. ":" .. tostring(opts.frame or "Idle")) or "grid",
+		opts.silhouette and opts.silhouette:ToHex() or "",
+	}, "|")
 	local tpl = templates[key]
 	if not tpl then
-		local palette = type(def.palette) == "function" and def.palette(opts) or def.palette
-		tpl = buildGrid(def.rows, palette, opts.flip)
+		if image then
+			tpl = buildImage(image, opts)
+			if opts.silhouette then tpl.ImageColor3 = opts.silhouette end -- images can only be tinted
+		elseif def then
+			local palette = type(def.palette) == "function" and def.palette(opts) or def.palette
+			if opts.silhouette then
+				local color = opts.silhouette
+				palette = setmetatable({}, { __index = function() return color end })
+			end
+			tpl = buildGrid(def.rows, palette, opts.flip)
+		else
+			warn("PixelArt: no image or character grid for " .. tostring(name) .. ", showing a placeholder")
+			tpl = buildPlaceholder()
+		end
 		templates[key] = tpl
 	end
 	local copy = tpl:Clone()
@@ -197,10 +462,31 @@ function PixelArt.sprite(name, opts)
 	return copy
 end
 
+-- A 1-art-pixel outline around a sprite, in `color`: four silhouettes shifted up / down / left / right.
+-- Returns a Frame of (w + 2) x (h + 2) to place at (-1, -1) behind the sprite.
+function PixelArt.outline(name, color, flip)
+	local w, h = PixelArt.size(name)
+	local root = Instance.new("Frame")
+	root.Name = "Outline"
+	root.BackgroundTransparency = 1
+	root.BorderSizePixel = 0
+	root.Size = UDim2.fromOffset(w + 2, h + 2)
+	root.Position = UDim2.fromOffset(-1, -1)
+	for _, offset in ipairs({ { 0, 1 }, { 2, 1 }, { 1, 0 }, { 1, 2 } }) do
+		local copy = PixelArt.sprite(name, { flip = flip, silhouette = color })
+		copy.Position = UDim2.fromOffset(offset[1], offset[2])
+		copy.Parent = root
+	end
+	return root
+end
+
 -- Width and height of a sprite in art pixels
 function PixelArt.size(name)
+	local image = imageDef(name)
+	if image then return image.Size[1], image.Size[2] end
 	local def = defs[name]
-	return #def.rows[1], #def.rows
+	if def then return #def.rows[1], #def.rows end
+	return PLACEHOLDER_W, PLACEHOLDER_H
 end
 
 -- A pine tree (14 x 24). tone = optional { mid, light, dark, trunk } colors

@@ -1,4 +1,4 @@
-# YAHOO — Feature Specification & Roadmap
+# Bitfenders — Feature Specification & Roadmap
 
 This document lists what to build next. Each feature is mapped to the current code. Each entry gives:
 - **Now:** what the code does today.
@@ -106,8 +106,7 @@ UnitInstance = {
 
 ### 1.6 Cleanup
 - `GameServer`: remove the dead `LevelLabel` branch in `UpgradeTower`.
-- Decide whether `ServerStorage/ClientMain_3D_backup` and `TowerModels/*` stay. If they do, document them as archived; otherwise delete them.
-- `Config.TowerScale` is used only by the 3D backup.
+- Delete the old 3D client (`ServerStorage/ClientMain_3D_backup`), its `TowerModels/*` and `Config.TowerScale`. They stay available in git history.
 - `.gitignore` the `Eclipse Animator Saves` plugin folder, or leave it alone. It isn't game code.
 - **Fresh clone:** the empty Rojo paths (`src/StarterGui`, `src/StarterPack`, `src/StarterPlayer/StarterCharacterScripts`) aren't in git because empty folders aren't tracked. Add a `.gitkeep` to each so `$path` resolves on a fresh clone.
 
@@ -388,7 +387,7 @@ Each instance levels up permanently. This is separate from in-match Refine.
 ### 7.1 Units
 Leveling, reforge and banners need several units across all rarities.
 - **Minimum target:** **8–10 units**: about 3 Rare, 3 Epic, 2 Legendary and 1 Mythic, plus 1 Limited for the first banner.
-- **Reuse:** `Rookie.rbxm` is a ready-made concept (a Rare starter unit). Give it a pixel sprite in `PixelArt`.
+- **Reuse:** Rookie is a ready-made concept (a Rare starter unit). Its old 3D model is in git history; give it a pixel sprite in `PixelArt`.
 - **Archetypes:** single-target (Herobrine), splash, slow/support, money farm, long-range sniper, close-range rapid. Each needs a sprite, `Levels` (refine path) and a `BeamColor`. Splash, slow and money-farm units need small additions to `updateTowers` / `updateHits`.
 
 ### 7.2 Enemies & stages
@@ -447,7 +446,7 @@ Codes = { RELEASE = { Rewards = { Gems = 300, Items = { ReforgeStone = 2 } }, Ex
   - Call `saveSoon` after anything valuable (summon, reforge, purchase, claim).
   - Purchases must save *before* acknowledging the receipt.
 - **Profile size:** keep it under about 100 KB. Unit instances with short keys stay small; enforce `MaxUnitsOwned`.
-- **Mobile:** the UI is mouse/keyboard-only today (hover health bars, right-click cancel, mouse-wheel zoom). Every new screen needs touch-friendly buttons, and the HUD needs a cancel button and a zoom control for touch.
+- **Mobile:** the HUD has touch controls (tap to aim + PLACE / CANCEL buttons, view lock, pinch and + / - zoom, tap-to-show health bars) and shrinks to fit small screens. Every new screen needs touch-friendly buttons and must fit a phone screen (scale its panel like the inventory does).
 - **Testing:** add server-side debug commands for Studio only, behind `RunService:IsStudio()`: give Gems, give unit, set round, simulate pulls, dump the economy.
 
 ---

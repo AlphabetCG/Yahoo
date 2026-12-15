@@ -1,5 +1,5 @@
 {
-  "name": "Yahoo",
+  "name": "Bitfenders",
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
@@ -32,7 +32,7 @@
     "StarterGui": {
       "$className": "StarterGui",
       "$properties": {
-        "ScreenOrientation": "Sensor",
+        "ScreenOrientation": "LandscapeSensor",
         "SerializedOverrides": {
           "BinaryString": ""
         }
@@ -70,6 +70,7 @@
       },
       "$properties": {
         "AvatarJointUpgrade": "Enabled",
+        "EnableMouseLockOption": false,
         "CameraMaxZoomDistance": 128.0,
         "CharacterBreakJointsOnDeath": false,
         "CharacterUseJumpPower": false,
@@ -96,6 +97,7 @@
           "BinaryString": ""
         },
         "SignalBehavior": "Deferred",
+        "StreamingEnabled": false,
         "StreamOutBehavior": "Opportunistic",
         "StreamingIntegrityMode": "PauseOutsideLoadedArea",
         "WorldPivotData": {
@@ -128,7 +130,8 @@
       "$attributes": {
         "Rojo_Target_CurrentCamera": "46192e20fd30751c0af0f28d000003f2"
       },
-      "$path": "src/Workspace"
+      "$path": "src/Workspace",
+      "$ignoreUnknownInstances": true
     }
   }
 }
