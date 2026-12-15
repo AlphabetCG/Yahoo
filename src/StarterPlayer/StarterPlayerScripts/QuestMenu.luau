@@ -10,7 +10,7 @@ function QuestMenu.init(ui)
 	local Config, Remote = ui.Config, ui.Remote
 	local make, label, pixelButton, setButtonColor, fmt = ui.make, ui.label, ui.pixelButton, ui.setButtonColor, ui.fmt
 	local C = ui.colors
-	local screen = MenuKit.screen(ui, "QUESTS", 780, 540, { icon = "Scroll", accent = C.rgb(240, 222, 176) })
+	local screen = MenuKit.screen(ui, "QUESTS", 780, 540, { icon = "Scroll" })
 	local profile = nil
 	local tab = "Daily"
 	local shownPeriod = nil -- the day / week on screen: a new one redraws it
@@ -67,7 +67,7 @@ function QuestMenu.init(ui)
 		local number = Config.QuestPeriod(period, now())
 		shownPeriod = period .. number
 		for p, b in pairs(tabButtons) do
-			setButtonColor(b, p == period and C.BTN or C.GREY_BTN)
+			setButtonColor(b, p == period and "nav" or "neutral")
 			b.Text = string.upper(p) .. (periodClaimable(p) and " !" or "")
 		end
 		screen.clear(list)
@@ -76,16 +76,16 @@ function QuestMenu.init(ui)
 			local ready = done and not claimed
 			local row = make("Frame", {
 				LayoutOrder = i, Size = UDim2.new(1, 0, 0, 64), BorderSizePixel = 0,
-				BackgroundColor3 = ready and C.rgb(48, 96, 64) or (claimed and C.rgb(24, 28, 44) or C.PANEL_LIGHT),
+				BackgroundColor3 = ready and C.CARD_READY or (claimed and C.CARD_DONE or C.CARD),
 			}, list)
 			make("UIStroke", { Color = (ready or quest.Kind == "All") and C.GOLD or C.PANEL_EDGE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, row)
 			label(row, {
 				Position = UDim2.fromOffset(14, 6), Size = UDim2.fromOffset(390, 24), Text = string.upper(quest.Text), TextSize = 17,
 				TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = claimed and C.TEXT_DIM or C.WHITE,
 			})
-			local bar = make("Frame", { Position = UDim2.fromOffset(14, 34), Size = UDim2.fromOffset(390, 20), BackgroundColor3 = C.PANEL_EDGE, BorderSizePixel = 0 }, row)
-			make("Frame", { Size = UDim2.fromScale(n / quest.Goal, 1), BackgroundColor3 = done and C.GREEN_BTN or C.rgb(80, 140, 220), BorderSizePixel = 0 }, bar)
-			label(bar, { Size = UDim2.fromScale(1, 1), Text = ("%s / %s"):format(fmt(n), fmt(quest.Goal)), TextSize = 14, ZIndex = 2 })
+			-- progress: a stat bar (a star at its left end), green once it's done
+			ui.statBar(row, "Star", UDim2.fromOffset(10, 32), UDim2.fromOffset(394, 26), done and C.ON or C.PROGRESS)
+				.set(n / quest.Goal, ("%s / %s"):format(fmt(n), fmt(quest.Goal)))
 
 			-- the reward: an icon and an amount per part
 			local x = 424
@@ -99,8 +99,7 @@ function QuestMenu.init(ui)
 				x += 100
 			end
 
-			local b = pixelButton(row, claimed and "CLAIMED" or "CLAIM", UDim2.fromOffset(124, 42), UDim2.new(1, -74, 0.5, 0), 17,
-				ready and C.GREEN_BTN or C.GREY_BTN, ready and C.GREEN_EDGE or nil, C.WHITE)
+			local b = pixelButton(row, claimed and "CLAIMED" or "CLAIM", UDim2.fromOffset(124, 44), UDim2.new(1, -74, 0.5, 0), 17, ready and "confirm" or "disabled")
 			if ready then
 				b.MouseButton1Click:Connect(function() claim(period, quest) end)
 			end

@@ -17,7 +17,7 @@ function TraitMenu.init(ui)
 	local Config, Remote = ui.Config, ui.Remote
 	local make, label, pixelButton, setButtonColor = ui.make, ui.label, ui.pixelButton, ui.setButtonColor
 	local C = ui.colors
-	local screen = MenuKit.screen(ui, "TRAIT ROLL", 820, 560, { icon = "Dice", accent = C.rgb(120, 200, 255) })
+	local screen = MenuKit.screen(ui, "TRAIT ROLL", 820, 560, { icon = "Dice" })
 	local profile = nil
 	local selectedUid = nil
 	local confirmUntil = 0 -- locked unit: a second press before this time rolls it
@@ -43,7 +43,7 @@ function TraitMenu.init(ui)
 
 	-- ===== left: unit list =====
 	local list = make("ScrollingFrame", {
-		Size = UDim2.fromOffset(340, 440), BackgroundColor3 = C.rgb(20, 24, 40), BorderSizePixel = 0,
+		Size = UDim2.fromOffset(340, 440), BackgroundColor3 = C.LIST_BACK, BorderSizePixel = 0,
 		ScrollBarThickness = 8, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
 	}, screen.content)
 	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
@@ -58,15 +58,16 @@ function TraitMenu.init(ui)
 	local traitLabel = label(traitBox, { Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -12, 1, 0), TextScaled = true, Text = "" })
 	make("UITextSizeConstraint", { MaxTextSize = 20 }, traitLabel)
 	local traitScale = make("UIScale", { Scale = 1 }, traitLabel)
-	local rollButton = pixelButton(detail, "ROLL", UDim2.fromOffset(136, 56), UDim2.new(0, 84, 0, 214), 22, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
-	local AUTO_BTN, AUTO_EDGE = C.rgb(110, 80, 200), C.rgb(44, 28, 96)
-	local autoButton = pixelButton(detail, "AUTO ROLL", UDim2.fromOffset(128, 56), UDim2.new(0, 224, 0, 214), 16, AUTO_BTN, AUTO_EDGE, C.WHITE)
+	-- TRAIT ROLL and AUTO ROLL are pink (summon / special); the guaranteed roll is yellow
+	local rollButton = pixelButton(detail, "ROLL", UDim2.fromOffset(136, 56), UDim2.new(0, 84, 0, 214), 22, "special")
+	local autoButton = pixelButton(detail, "AUTO ROLL", UDim2.fromOffset(128, 56), UDim2.new(0, 224, 0, 214), 16, "special")
 	-- Guaranteed Trait: a roll that can only give the top traits
-	local GOLD_BTN, GOLD_EDGE = C.rgb(200, 140, 30), C.rgb(90, 56, 8)
-	local topButton = pixelButton(detail, "TOP TRAIT\nROLL", UDim2.fromOffset(112, 56), UDim2.new(1, -72, 0, 214), 14, GOLD_BTN, GOLD_EDGE, C.WHITE)
-	local _, stonesText = MenuKit.chip(ui, detail, "TraitStone", UDim2.fromOffset(16, 250), UDim2.fromOffset(96, 28), 3, 18, C.rgb(120, 200, 255))
+	local topButton = pixelButton(detail, "TOP TRAIT\nROLL", UDim2.fromOffset(112, 56), UDim2.new(1, -72, 0, 214), 14, "primary")
+	local _, stonesText = MenuKit.chip(ui, detail, "TraitStone", UDim2.fromOffset(16, 250), UDim2.fromOffset(96, 28), 3, 18, C.GEMS)
 	local _, topText = MenuKit.chip(ui, detail, "GuaranteedTrait", UDim2.fromOffset(118, 250), UDim2.fromOffset(96, 28), 3, 18, C.GOLD)
-	local skipButton = pixelButton(detail, "SKIP ANIMATION: OFF", UDim2.fromOffset(184, 28), UDim2.new(0, 316, 0, 264), 13, C.GREY_BTN, nil, C.WHITE)
+	-- SKIP ANIMATION: a toggle (refresh shows the saved setting)
+	label(detail, { Position = UDim2.fromOffset(222, 250), Size = UDim2.fromOffset(100, 28), Text = "SKIP ANIM", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right })
+	local skipButton = ui.toggle(detail, UDim2.fromOffset(328, 250), UDim2.fromOffset(80, 28), false)
 
 	-- the chance of every trait: one cell each, three per row (I / II / III of a kind side by side).
 	-- Pressing a cell ticks / unticks that trait for AUTO ROLL
@@ -81,7 +82,7 @@ function TraitMenu.init(ui)
 		for i, key in ipairs(Config.TraitOrder) do
 			local t = Config.Traits[key]
 			local color = Config.TraitTierColors[t.Tier] or C.WHITE
-			local cell = make("TextButton", { LayoutOrder = i, BackgroundColor3 = C.rgb(20, 24, 40), BorderSizePixel = 0, Text = "", AutoButtonColor = false }, odds)
+			local cell = make("TextButton", { LayoutOrder = i, BackgroundColor3 = C.SLOT, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, odds)
 			oddsStrokes[key] = make("UIStroke", { Color = C.PANEL_EDGE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, cell)
 			make("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0 }, cell)
 			local text = label(cell, {
@@ -205,7 +206,7 @@ function TraitMenu.init(ui)
 	local function stopAuto()
 		autoRun = nil
 		autoButton.Text = "AUTO ROLL"
-		setButtonColor(autoButton, AUTO_BTN)
+		setButtonColor(autoButton, "special")
 	end
 	screen.onClose = stopAuto
 
@@ -235,7 +236,7 @@ function TraitMenu.init(ui)
 		local mine = {}
 		autoRun = mine
 		autoButton.Text = "STOP"
-		setButtonColor(autoButton, C.RED_BTN)
+		setButtonColor(autoButton, "danger")
 		local rolls = 0
 		while autoRun == mine do
 			local started = os.clock()
@@ -264,12 +265,12 @@ function TraitMenu.init(ui)
 		end
 	end)
 
-	skipButton.MouseButton1Click:Connect(function()
+	skipButton.onChange = function(on)
 		if not profile or not profile.Settings then return end
-		profile.Settings.SkipTraitAnim = not skipAnimation()
+		profile.Settings.SkipTraitAnim = on
 		Remote.SetSetting:FireServer("SkipTraitAnim", profile.Settings.SkipTraitAnim)
 		refresh()
-	end)
+	end
 
 	refresh = function()
 		screen.clear(list)
@@ -279,7 +280,7 @@ function TraitMenu.init(ui)
 		for i, u in ipairs(all) do
 			local row = make("TextButton", {
 				LayoutOrder = i, Size = UDim2.new(1, 0, 0, 48), Text = "", AutoButtonColor = false,
-				BackgroundColor3 = u.Id == selectedUid and C.rgb(70, 84, 128) or C.PANEL_LIGHT, BorderSizePixel = 0,
+				BackgroundColor3 = u.Id == selectedUid and C.CARD_SELECTED or C.CARD, BorderSizePixel = 0,
 			}, list)
 			make("UIStroke", { Color = u.Id == selectedUid and C.WHITE or Config.RarityOf(u.Name).Color, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, row)
 			MenuKit.sprite(ui, row, u.Name, UDim2.fromOffset(26, 24), { height = 38 })
@@ -301,10 +302,9 @@ function TraitMenu.init(ui)
 		stonesText.Text = tostring(stones)
 		topText.Text = tostring(tops)
 		local skip = skipAnimation()
-		skipButton.Text = "SKIP ANIMATION: " .. (skip and "ON" or "OFF")
-		setButtonColor(skipButton, skip and C.GREEN_BTN or C.GREY_BTN)
-		setButtonColor(rollButton, stones > 0 and C.GREEN_BTN or C.GREY_BTN)
-		setButtonColor(topButton, tops > 0 and GOLD_BTN or C.GREY_BTN)
+		skipButton.set(skip)
+		setButtonColor(rollButton, stones > 0 and "special" or "disabled")
+		setButtonColor(topButton, tops > 0 and "primary" or "disabled")
 
 		portrait:ClearAllChildren()
 		local unit = profile and selectedUid and profile.Units[selectedUid]

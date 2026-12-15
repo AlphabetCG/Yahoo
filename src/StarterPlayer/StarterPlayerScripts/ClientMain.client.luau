@@ -17,6 +17,10 @@ playerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local PixelArt = require(ReplicatedStorage:WaitForChild("PixelArt"))
 local WorldView = require(ReplicatedStorage:WaitForChild("WorldView"))
+-- the UI kit is loaded first, so even the "didn't finish loading" screen below can use it
+local UITheme = require(script.Parent:WaitForChild("UITheme"))
+local UIKit = require(script.Parent:WaitForChild("UIKit"))
+local MenuKit = require(script.Parent:WaitForChild("MenuKit")) -- pixel icons
 local PLACE_ROLE = Config.PlaceRole() -- "Lobby" (menus only), "Match" (stages) or "Single"
 local IS_MATCH_PLACE = PLACE_ROLE == "Match"
 
@@ -26,20 +30,20 @@ local waitingFor = "Remotes"
 local startupGui = nil
 task.delay(10, function()
 	if not waitingFor then return end
-	startupGui = Instance.new("ScreenGui")
-	startupGui.Name = "TDStartupGui"
-	startupGui.ResetOnSpawn = false
-	startupGui.DisplayOrder = 100
-	local text = Instance.new("TextLabel")
-	text.Size = UDim2.fromScale(1, 1)
-	text.BackgroundColor3 = Color3.fromRGB(20, 22, 34)
-	text.TextColor3 = Color3.fromRGB(255, 208, 84)
-	text.Font = Enum.Font.Arcade
-	text.TextSize = 24
-	text.TextWrapped = true
-	text.Text = "The game didn't finish loading (stuck at: " .. tostring(waitingFor) .. ")\n"
-		.. "Check the logs: View > Output in Studio, or press F9 in the game (Client and Server tabs)."
-	text.Parent = startupGui
+	local C = UITheme.colors
+	startupGui = UIKit.make("ScreenGui", { Name = "TDStartupGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 100 })
+	local back = UIKit.make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.SLOT, BorderSizePixel = 0 }, startupGui)
+	local panel = UIKit.pixelPanel(back, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0, 280) })
+	UIKit.make("UISizeConstraint", { MaxSize = Vector2.new(760, 280) }, panel)
+	UIKit.header(panel, "LOADING PROBLEM", { y = 6, icon = "Skull" })
+	UIKit.label(panel, {
+		Position = UDim2.fromOffset(24, 76), Size = UDim2.new(1, -48, 0, 90), TextWrapped = true, TextSize = 22, TextColor3 = C.GOLD,
+		Text = "The game didn't finish loading (stuck at: " .. tostring(waitingFor) .. ")",
+	})
+	UIKit.label(panel, {
+		Position = UDim2.fromOffset(24, 176), Size = UDim2.new(1, -48, 0, 80), TextWrapped = true, TextSize = 18, TextColor3 = C.TEXT_DIM,
+		Text = "Check the logs: View > Output in Studio, or press F9 in the game (Client and Server tabs).",
+	})
 	startupGui.Parent = playerGui
 end)
 local function waitRemote(parent, name)
@@ -113,11 +117,6 @@ local function slotUnit(slot)
 	local uid = profile and profile.Loadout and profile.Loadout[slot]
 	return (uid and uid ~= "" and profile.Units[uid]) or nil
 end
--- the loadout slot a unit copy is in (nil when it isn't equipped)
-local function loadoutSlotOf(uid)
-	if not profile or not profile.Loadout then return nil end
-	return table.find(profile.Loadout, uid)
-end
 
 -- the host (longest in the server) controls the match flow
 local function isHost()
@@ -131,163 +130,22 @@ pcall(function()
 end)
 
 -- ===== Pixel UI style =====
-local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
-local PANEL = rgb(30, 36, 56)
-local PANEL_LIGHT = rgb(48, 58, 88)
-local PANEL_EDGE = rgb(12, 14, 24)
-local BORDER = rgb(104, 120, 168)
-local GOLD = rgb(255, 208, 84)
-local RED = rgb(255, 104, 104)
-local GREEN = rgb(116, 232, 116)
-local WHITE = Color3.new(1, 1, 1)
-local BLACK = Color3.new(0, 0, 0)
-local TEXT_DIM = rgb(190, 200, 224)
-local BTN = rgb(58, 70, 106)
-local GREEN_BTN, GREEN_EDGE = rgb(62, 160, 84), rgb(20, 70, 36)
-local RED_BTN, RED_EDGE = rgb(194, 66, 66), rgb(90, 24, 28)
-local GREY_BTN = rgb(98, 100, 116)
-local FONT = Enum.Font.Arcade
+-- Colours and sizes live in UITheme, the shared components in UIKit (#72). The old local names stay so
+-- the code below keeps reading the same. (UITheme, UIKit and MenuKit are required at the top.)
+local C = UITheme.colors
+local rgb = UITheme.rgb
+local PANEL, PANEL_LIGHT, PANEL_EDGE, BORDER = C.PANEL, C.PANEL_LIGHT, C.PANEL_EDGE, C.BORDER
+local GOLD, RED, GREEN, WHITE, BLACK, TEXT_DIM = C.GOLD, C.RED, C.GREEN, C.WHITE, C.BLACK, C.TEXT_DIM
+local BTN, GREY_BTN = C.BTN, C.GREY_BTN
+local GREEN_BTN, GREEN_EDGE = C.GREEN_BTN, C.GREEN_EDGE
+local RED_BTN, RED_EDGE = C.RED_BTN, C.RED_EDGE
 
-local function make(className, props, parent)
-	local inst = Instance.new(className)
-	for k, v in pairs(props) do
-		inst[k] = v
-	end
-	inst.Parent = parent
-	return inst
-end
-
-local function tween(obj, seconds, props)
-	TweenService:Create(obj, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
-end
-
-local function fmt(n)
-	local s = tostring(math.floor(n))
-	local k
-	repeat
-		s, k = s:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
-	until k == 0
-	return s
-end
+local make, fmt, label = UIKit.make, UIKit.fmt, UIKit.label
+local pixelPanel, pixelButton, setButtonColor = UIKit.pixelPanel, UIKit.pixelButton, UIKit.setButtonColor
+local scaledRoot, screenFit = UIKit.scaledRoot, UIKit.screenFit
 
 local function currentState()
 	return workspace:GetAttribute("State") or "Menu"
-end
-
-local function label(parent, props)
-	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = props.Font or FONT
-	props.TextColor3 = props.TextColor3 or WHITE
-	props.TextStrokeTransparency = props.TextStrokeTransparency or 0
-	props.TextStrokeColor3 = props.TextStrokeColor3 or PANEL_EDGE
-	return make("TextLabel", props, parent)
-end
-
--- panel: dark fill, dark outline and a light pixel border inside
-local function pixelPanel(parent, props)
-	props.BackgroundColor3 = props.BackgroundColor3 or PANEL
-	props.BorderSizePixel = 0
-	local f = make("Frame", props, parent)
-	make("UIStroke", { Color = PANEL_EDGE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
-	local inner = make("Frame", {
-		Position = UDim2.fromOffset(3, 3),
-		Size = UDim2.new(1, -6, 1, -6),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-	}, f)
-	make("UIStroke", { Color = BORDER, Thickness = 2, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inner)
-	return f
-end
-
--- buttons (hover effect, light top edge and darker bottom edge)
-local buttonBase = setmetatable({}, { __mode = "k" })
-local buttonShine = setmetatable({}, { __mode = "k" })
-local buttonShade = setmetatable({}, { __mode = "k" })
-
-local function setButtonColor(b, color)
-	buttonBase[b] = color
-	tween(b, 0.12, { BackgroundColor3 = color })
-	if buttonShine[b] then buttonShine[b].BackgroundColor3 = color:Lerp(WHITE, 0.3) end
-	if buttonShade[b] then buttonShade[b].BackgroundColor3 = color:Lerp(BLACK, 0.35) end
-end
-
-local function pixelButton(parent, text, size, position, textSize, base, edge, textColor)
-	base = base or BTN
-	edge = edge or PANEL_EDGE
-	local b = make("TextButton", {
-		Size = size,
-		Position = position,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundColor3 = base,
-		BorderSizePixel = 0,
-		Text = text,
-		Font = FONT,
-		TextSize = textSize or 26,
-		TextColor3 = textColor or GOLD,
-		TextStrokeTransparency = 0,
-		TextStrokeColor3 = edge,
-		AutoButtonColor = false,
-	}, parent)
-	make("UIStroke", { Color = edge, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-	buttonBase[b] = base
-	buttonShine[b] = make("Frame", {
-		Size = UDim2.new(1, -6, 0, 4),
-		Position = UDim2.fromOffset(3, 3),
-		BackgroundColor3 = base:Lerp(WHITE, 0.3),
-		BorderSizePixel = 0,
-	}, b)
-	buttonShade[b] = make("Frame", {
-		Size = UDim2.new(1, -6, 0, 4),
-		Position = UDim2.new(0, 3, 1, -7),
-		BackgroundColor3 = base:Lerp(BLACK, 0.35),
-		BorderSizePixel = 0,
-	}, b)
-	b.MouseEnter:Connect(function()
-		tween(b, 0.1, { BackgroundColor3 = buttonBase[b]:Lerp(WHITE, 0.18) })
-	end)
-	-- pressed: darker, and the light / dark edges swap so the button looks pushed in
-	local function bevel(pressed)
-		buttonShine[b].BackgroundColor3 = pressed and buttonBase[b]:Lerp(BLACK, 0.35) or buttonBase[b]:Lerp(WHITE, 0.3)
-		buttonShade[b].BackgroundColor3 = pressed and buttonBase[b]:Lerp(WHITE, 0.2) or buttonBase[b]:Lerp(BLACK, 0.35)
-	end
-	b.MouseLeave:Connect(function()
-		bevel(false)
-		tween(b, 0.1, { BackgroundColor3 = buttonBase[b] })
-	end)
-	b.MouseButton1Down:Connect(function()
-		bevel(true)
-		tween(b, 0.04, { BackgroundColor3 = buttonBase[b]:Lerp(BLACK, 0.2) })
-	end)
-	b.MouseButton1Up:Connect(function()
-		bevel(false)
-		tween(b, 0.1, { BackgroundColor3 = buttonBase[b] })
-	end)
-	return b
-end
-
--- ===== Small screens (phones, tablets) =====
--- The HUD and the main menu buttons are laid out for a 1280 x 720 screen. scaledRoot puts a frame
--- with a UIScale in `parent` that shrinks everything inside it on smaller screens; the frame is
--- sized 1 / scale, so it still covers the whole parent. onScale(scale) runs whenever it changes.
-local function scaledRoot(parent, onScale)
-	local root = make("Frame", { Name = "Scaled", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0 }, parent)
-	local uiScale = make("UIScale", {}, root)
-	local function fit()
-		local view = workspace.CurrentCamera.ViewportSize
-		local s = math.clamp(math.min(view.X / 1280, view.Y / 720), 0.5, 1)
-		uiScale.Scale = s
-		root.Size = UDim2.fromScale(1 / s, 1 / s)
-		if onScale then onScale(s) end
-	end
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
-	fit()
-	return root
-end
-
--- how much a w x h popup must shrink to fit on the screen (1 = it fits as it is)
-local function screenFit(w, h)
-	local view = workspace.CurrentCamera.ViewportSize
-	return math.min(1, (view.X - 24) / w, (view.Y - 24) / h)
 end
 
 -- =====================================================================
@@ -473,49 +331,54 @@ end
 menu:GetPropertyChangedSignal("AbsoluteSize"):Connect(buildScene)
 buildScene()
 
--- title (with a pixel drop shadow, gently bobbing)
+-- title: gold lettering with a thick pixel outline and a drop shadow, gently bobbing
 local titleBox = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.2),
 	Size = UDim2.fromScale(0.9, 0.16),
 	BackgroundTransparency = 1,
 }, menu)
-label(titleBox, {
-	Position = UDim2.fromOffset(5, 6),
-	Size = UDim2.fromScale(1, 1),
-	Text = "BITFENDERS",
-	TextScaled = true,
-	TextColor3 = PANEL_EDGE,
-	TextStrokeTransparency = 1,
-})
-label(titleBox, {
-	Size = UDim2.fromScale(1, 1),
-	Text = "BITFENDERS",
-	TextScaled = true,
-	TextColor3 = GOLD,
-	ZIndex = 2,
-})
+do
+	local function titleLayer(offset, color, z)
+		return label(titleBox, {
+			Position = offset, Size = UDim2.fromScale(1, 1), Text = "BITFENDERS", TextScaled = true,
+			TextColor3 = color, TextStrokeTransparency = 1, ZIndex = z,
+		})
+	end
+	titleLayer(UDim2.fromOffset(0, 10), PANEL_EDGE, 1) -- shadow
+	for _, o in ipairs({ { -4, 0 }, { 4, 0 }, { 0, -4 }, { 0, 4 }, { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 } }) do
+		titleLayer(UDim2.fromOffset(o[1], o[2]), PANEL_EDGE, 2) -- outline
+	end
+	local top = titleLayer(UDim2.new(), WHITE, 3)
+	make("UIGradient", { Color = ColorSequence.new(rgb(255, 240, 160), rgb(255, 170, 40)), Rotation = 90 }, top)
+end
 TweenService:Create(titleBox, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
 	Position = UDim2.fromScale(0.5, 0.215),
 }):Play()
 
-local playButton = pixelButton(menu, "PLAY", UDim2.fromOffset(340, 84), UDim2.fromScale(0.5, 0.46), 44, GREEN_BTN, GREEN_EDGE, WHITE)
+-- PLAY (yellow), INVENTORY (blue) and SUMMON (pink): one centred group
+local playButton = make("Frame", { -- the group frame; playButton becomes the PLAY button inside it
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0.46, -42),
+	Size = UDim2.fromOffset(340, 244),
+	BackgroundTransparency = 1,
+}, menu)
+playButton = pixelButton(playButton, "PLAY", UDim2.fromOffset(340, 84), UDim2.new(0.5, 0, 0, 42), 44, "primary")
+local inventoryButton = pixelButton(playButton.Parent, "INVENTORY", UDim2.fromOffset(340, 64), UDim2.new(0.5, 0, 0, 132), 30, "nav")
+local summonMenuButton = pixelButton(playButton.Parent, "SUMMON", UDim2.fromOffset(340, 64), UDim2.new(0.5, 0, 0, 212), 30, "special")
 
-local inventoryButton = pixelButton(menu, "INVENTORY", UDim2.fromOffset(340, 64), UDim2.new(0.5, 0, 0.46, 150), 30)
-local summonMenuButton = pixelButton(menu, "SUMMON", UDim2.fromOffset(340, 64), UDim2.new(0.5, 0, 0.46, 230), 30)
-
--- currencies, top-right of the main menu: a Gems chip and a Gold chip (made further down, once the
--- menu kit is ready; filled in by applyProfile through menuFx.setCurrency)
+-- currencies, top-right of the main menu: Gems and Gold bars with a + that opens the SHOP (made further
+-- down, once the menu screens exist; filled in by applyProfile through menuFx.setCurrency)
 local menuCurrency = make("Frame", {
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -24, 0, 60),
-	Size = UDim2.fromOffset(324, 36),
+	Size = UDim2.fromOffset(372, 40),
 	BackgroundTransparency = 1,
 }, menu)
 -- the title, buttons and currencies shrink on small screens (the forest scene behind them does not)
 do
 	local root = scaledRoot(menu)
-	for _, g in ipairs({ titleBox, playButton, inventoryButton, summonMenuButton, menuCurrency }) do
+	for _, g in ipairs({ titleBox, playButton.Parent, menuCurrency }) do
 		g.Parent = root
 	end
 end
@@ -536,14 +399,12 @@ local hudGui = make("ScreenGui", {
 
 -- cash
 local cashPlate = pixelPanel(hudGui, { Size = UDim2.fromOffset(236, 44), Position = UDim2.fromOffset(16, 12) })
-make("TextLabel", {
-	Size = UDim2.fromOffset(40, 44),
-	BackgroundTransparency = 1,
-	Text = "\u{1F4B0}",
-	Font = Enum.Font.SourceSansBold,
-	TextSize = 24,
-	TextColor3 = WHITE,
-}, cashPlate)
+do
+	local cashIcon = MenuKit.icon("Cash", 3)
+	cashIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	cashIcon.Position = UDim2.fromOffset(24, 22)
+	cashIcon.Parent = cashPlate
+end
 local cashValue = label(cashPlate, {
 	Position = UDim2.fromOffset(46, 0),
 	Size = UDim2.new(1, -54, 1, 0),
@@ -559,13 +420,20 @@ local roundPlate = pixelPanel(hudGui, {
 	Position = UDim2.new(0.5, -SHOP_W / 2 + 26, 0, 12),
 	Size = UDim2.fromOffset(230, 44),
 })
-local roundLabel = label(roundPlate, { Size = UDim2.fromScale(1, 1), TextSize = 26, Text = "" })
+local roundLabel = label(roundPlate, { Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -42, 1, 0), TextSize = 26, Text = "" })
 local timePlate = pixelPanel(hudGui, {
 	AnchorPoint = Vector2.new(0, 0),
 	Position = UDim2.new(0.5, -SHOP_W / 2 + 34, 0, 12),
 	Size = UDim2.fromOffset(170, 44),
 })
-local timeLabel = label(timePlate, { Size = UDim2.fromScale(1, 1), TextSize = 24, TextColor3 = GOLD, Text = "TIME 00:00" })
+local timeLabel = label(timePlate, { Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -42, 1, 0), TextSize = 24, TextColor3 = GOLD, Text = "TIME 00:00" })
+-- a pixel icon at the left end of each top plate: star = round, clock = time
+for _, plate in ipairs({ { roundPlate, "Star" }, { timePlate, "Clock" } }) do
+	local icon = MenuKit.icon(plate[2], 3)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, 8, 0.5, 0)
+	icon.Parent = plate[1]
+end
 
 local countdownPlate = pixelPanel(hudGui, {
 	AnchorPoint = Vector2.new(0.5, 0),
@@ -575,7 +443,7 @@ local countdownPlate = pixelPanel(hudGui, {
 })
 local countdownLabel = label(countdownPlate, { Size = UDim2.fromScale(1, 1), TextSize = 20, TextColor3 = GOLD, Text = "" })
 -- SKIP: vote to start the next round now (everyone in the match has to agree)
-local skipWaveButton = pixelButton(hudGui, "SKIP", UDim2.fromOffset(110, 34), UDim2.new(0.5, -SHOP_W / 2 + 214, 0, 81), 18)
+local skipWaveButton = pixelButton(hudGui, "SKIP", UDim2.fromOffset(110, 34), UDim2.new(0.5, -SHOP_W / 2 + 214, 0, 81), 18, "nav")
 skipWaveButton.Visible = false
 
 -- prep phase: countdown + START MATCH button
@@ -592,23 +460,26 @@ local prepTitle = label(prepPanel, {
 	TextColor3 = GOLD,
 	Text = "",
 })
-local startMatchButton = pixelButton(prepPanel, "START MATCH", UDim2.fromOffset(300, 56), UDim2.new(0.5, 0, 0, 80), 28, GREEN_BTN, GREEN_EDGE, WHITE)
+local startMatchButton = pixelButton(prepPanel, "START MATCH", UDim2.fromOffset(300, 56), UDim2.new(0.5, 0, 0, 80), 28, "primary")
 
 -- settings (gear) button
-local gearButton = pixelButton(hudGui, "\u{2699}", UDim2.fromOffset(48, 48), UDim2.new(1, -(SHOP_W + 36), 0, 36), 28)
-gearButton.Font = Enum.Font.SourceSansBold
+local gearButton = UIKit.iconButton(hudGui, "Gear", UDim2.fromOffset(48, 48), UDim2.new(1, -(SHOP_W + 36), 0, 36), "neutral", 3, GOLD)
 
--- bottom messages
+-- error messages: red text on a dark plate
 local notice = label(hudGui, {
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, -SHOP_W / 2, 0, 120),
-	Size = UDim2.fromOffset(520, 24),
+	Position = UDim2.new(0.5, -SHOP_W / 2, 0, 138),
+	Size = UDim2.fromOffset(560, 30),
+	BackgroundTransparency = 0.1,
+	BackgroundColor3 = PANEL_EDGE,
+	BorderSizePixel = 0,
 	TextSize = 22,
 	TextColor3 = RED,
 	Text = "",
 	Visible = false,
 	ZIndex = 5,
 })
+UIKit.steppedOutline(notice, 3, PANEL_EDGE)
 local noticeId = 0
 local function notify(msg)
 	noticeId += 1
@@ -620,14 +491,17 @@ local function notify(msg)
 	end)
 end
 
-local hint = label(hudGui, {
+-- the hint (placing, prep, spectating) is a speech bubble; `hint` is its text, and the bubble shows
+-- and hides with it
+local hint = select(2, UIKit.bubble(hudGui, "Click to place   -   Right-click or Q to cancel", {
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, -SHOP_W / 2, 0, 98),
-	Size = UDim2.fromOffset(820, 22),
-	TextSize = 16,
-	Text = "Click to place   -   Right-click or Q to cancel",
+	Position = UDim2.new(0.5, -SHOP_W / 2, 0, 100),
+	Size = UDim2.fromOffset(640, 32),
 	Visible = false,
-})
+}, "none"))
+hint.TextSize = 16
+hint:GetPropertyChangedSignal("Visible"):Connect(function() hint.Parent.Visible = hint.Visible end)
+hint.Visible = false
 -- shown at the bottom while placing a unit: CANCEL (touch screens have no right-click or Q) and,
 -- on touch, PLACE for the spot the player tapped (see touch below)
 local placeBar = {
@@ -639,8 +513,8 @@ local placeBar = {
 		Visible = false,
 	}, hudGui),
 }
-placeBar.Place = pixelButton(placeBar.Frame, "PLACE", UDim2.fromOffset(170, 64), UDim2.new(0, 85, 0.5, 0), 28, GREY_BTN, GREEN_EDGE, WHITE)
-placeBar.Cancel = pixelButton(placeBar.Frame, "CANCEL", UDim2.fromOffset(170, 64), UDim2.new(1, -85, 0.5, 0), 28, RED_BTN, RED_EDGE, WHITE)
+placeBar.Place = pixelButton(placeBar.Frame, "PLACE", UDim2.fromOffset(170, 64), UDim2.new(0, 85, 0.5, 0), 28, "disabled")
+placeBar.Cancel = pixelButton(placeBar.Frame, "CANCEL", UDim2.fromOffset(170, 64), UDim2.new(1, -85, 0.5, 0), 28, "danger")
 
 -- ===== Shop panel =====
 local shop = make("Frame", {
@@ -652,12 +526,7 @@ local shop = make("Frame", {
 }, hudGui)
 make("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = PANEL_EDGE, BorderSizePixel = 0 }, shop)
 make("Frame", { Position = UDim2.fromOffset(4, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = BORDER, BackgroundTransparency = 0.45, BorderSizePixel = 0 }, shop)
-label(shop, {
-	Size = UDim2.new(1, 0, 0, 44),
-	Text = "UNITS",
-	TextSize = 30,
-	TextColor3 = GOLD,
-})
+UIKit.header(shop, "UNITS", { y = 4, height = 38, textSize = 26 })
 local list = make("ScrollingFrame", {
 	Position = UDim2.fromOffset(10, 46),
 	Size = UDim2.new(1, -18, 1, -46 - 86),
@@ -670,7 +539,7 @@ local list = make("ScrollingFrame", {
 make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 make("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 6) }, list)
 
-local speedButton = pixelButton(shop, "SPEED  X1", UDim2.fromOffset(176, 56), UDim2.new(0.5, 2, 1, -44), 24)
+local speedButton = pixelButton(shop, "SPEED  X1", UDim2.fromOffset(176, 56), UDim2.new(0.5, 2, 1, -44), 24, "nav")
 
 -- =====================================================================
 --  Placement / selection state
@@ -690,70 +559,88 @@ for kind, effect in pairs(Config.StatusEffects) do ABILITY_COLORS[kind] = effect
 local upPanel = pixelPanel(hudGui, {
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -16),
-	Size = UDim2.fromOffset(300, 420),
+	Size = UDim2.fromOffset(300, 436),
 	Visible = false,
 })
 -- Every text line shrinks to fit (TextScaled + a max size) instead of running out of the panel.
 local function panelText(y, h, maxSize, props)
-	props.Position = UDim2.fromOffset(14, y)
+	props.Position = props.Position or UDim2.fromOffset(14, y)
 	props.Size = props.Size or UDim2.new(1, -28, 0, h)
 	props.TextScaled = true
-	props.TextXAlignment = Enum.TextXAlignment.Left
+	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
 	props.Text = ""
 	local l = label(upPanel, props)
 	make("UITextSizeConstraint", { MaxTextSize = maxSize }, l)
 	return l
 end
--- header: the unit's name (left of the X), then its account level and in-match upgrade level
-local upTitle = panelText(10, 26, 24, { Size = UDim2.new(1, -66, 0, 26), TextColor3 = GOLD })
-local upLevel = panelText(38, 18, 16, { RichText = true })
-local upClose = pixelButton(upPanel, "X", UDim2.fromOffset(34, 34), UDim2.new(1, -26, 0, 26), 20, RED_BTN, RED_EDGE, WHITE)
-make("Frame", { Position = UDim2.fromOffset(12, 62), Size = UDim2.new(1, -24, 0, 3), BackgroundColor3 = BORDER, BackgroundTransparency = 0.5, BorderSizePixel = 0 }, upPanel)
+-- header bar: the unit's name (the X sits on its right end), then its account level and in-match upgrade level
+local upTitle = select(2, UIKit.header(upPanel, "", { y = 6, height = 40, textSize = 22 }))
+local upLevel = panelText(52, 18, 16, { RichText = true })
+local upClose = pixelButton(upPanel, "X", UDim2.fromOffset(34, 34), UDim2.new(1, -20, 0, 26), 20, "danger")
+make("Frame", { Position = UDim2.fromOffset(12, 76), Size = UDim2.new(1, -24, 0, 3), BackgroundColor3 = BORDER, BackgroundTransparency = 0.5, BorderSizePixel = 0 }, upPanel)
 
+-- a stat line with a pixel icon in front of it (refreshUpgradePanel picks the icon: row.Icon(name))
 local function statRow(y)
-	return panelText(y, 24, 20, { RichText = true })
+	local row = panelText(y, 24, 20, { RichText = true, Position = UDim2.fromOffset(42, y), Size = UDim2.new(1, -56, 0, 24) })
+	local slot = UIKit.slot(upPanel, { Position = UDim2.fromOffset(12, y), Size = UDim2.fromOffset(24, 24) })
+	local current = nil
+	row:SetAttribute("Icon", "")
+	row:GetAttributeChangedSignal("Icon"):Connect(function()
+		local name = row:GetAttribute("Icon")
+		if name == current then return end
+		current = name
+		local old = slot:FindFirstChild("RowIcon")
+		if old then old:Destroy() end
+		slot.Visible = name ~= ""
+		if name ~= "" then
+			local icon = MenuKit.icon(name, 2)
+			icon.Name = "RowIcon"
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.fromScale(0.5, 0.5)
+			icon.Parent = slot
+		end
+	end)
+	slot.Visible = false
+	return row
 end
-local rowDamage = statRow(72)
-local rowRange = statRow(98)
-local rowSpeed = statRow(124)
-local upName = panelText(152, 20, 17, { TextColor3 = GOLD })
+local rowDamage = statRow(86)
+local rowRange = statRow(114)
+local rowSpeed = statRow(142)
+local upName = panelText(172, 20, 17, { TextColor3 = GOLD })
 -- the ability the unit has now, or the one the next refine adds
-local abilityLabel = panelText(174, 18, 15, {})
+local abilityLabel = panelText(194, 18, 15, {})
 -- the Flower Mage (Buffer) bonus this unit gets right now
-local buffLabel = panelText(194, 18, 15, { TextColor3 = rgb(255, 150, 200) })
-local upButton = pixelButton(upPanel, "UPGRADE", UDim2.new(1, -104, 0, 54), UDim2.new(0, 112, 0, 246), 20, GREEN_BTN, GREEN_EDGE, WHITE)
-local upMaxButton = pixelButton(upPanel, "MAX", UDim2.fromOffset(76, 54), UDim2.new(1, -52, 0, 246), 22, GREEN_BTN, GREEN_EDGE, WHITE)
+local buffLabel = panelText(214, 18, 15, { TextColor3 = rgb(255, 150, 200) })
+local upButton = pixelButton(upPanel, "UPGRADE", UDim2.new(1, -104, 0, 54), UDim2.new(0, 112, 0, 266), 20, "confirm")
+local upMaxButton = pixelButton(upPanel, "MAX", UDim2.fromOffset(76, 54), UDim2.new(1, -52, 0, 266), 22, "confirm")
 
 -- targeting selector:  <  TARGET: FIRST  >  (hidden for units that don't shoot)
-local targetPrev = pixelButton(upPanel, "<", UDim2.fromOffset(40, 40), UDim2.new(0, 34, 0, 316), 24)
-local targetNext = pixelButton(upPanel, ">", UDim2.fromOffset(40, 40), UDim2.new(1, -34, 0, 316), 24)
+local targetPrev = pixelButton(upPanel, "<", UDim2.fromOffset(44, 44), UDim2.new(0, 36, 0, 336), 24, "nav")
+local targetNext = pixelButton(upPanel, ">", UDim2.fromOffset(44, 44), UDim2.new(1, -36, 0, 336), 24, "nav")
 local targetLabel = label(upPanel, {
-	Position = UDim2.fromOffset(60, 296),
-	Size = UDim2.new(1, -120, 0, 40),
+	Position = UDim2.fromOffset(64, 316),
+	Size = UDim2.new(1, -128, 0, 40),
 	BackgroundTransparency = 0,
-	BackgroundColor3 = PANEL_EDGE,
+	BackgroundColor3 = C.SLOT,
 	BorderSizePixel = 0,
 	TextSize = 16,
 	Text = "",
 })
 
 -- sell button
-local sellButton = pixelButton(upPanel, "SELL", UDim2.new(1, -28, 0, 50), UDim2.new(0.5, 0, 0, 380), 22, RED_BTN, RED_EDGE, WHITE)
+local sellButton = pixelButton(upPanel, "SELL", UDim2.new(1, -28, 0, 50), UDim2.new(0.5, 0, 0, 396), 22, "danger")
 
 -- under the gear: the view lock (the map can't be dragged or zoomed, so a tap can't move it by
 -- accident), then zoom buttons for touch screens (pinching zooms too; a mouse has its wheel)
 do
-	local function sideButton(row, text)
-		local b = pixelButton(hudGui, text, UDim2.fromOffset(48, 48), UDim2.new(1, -(SHOP_W + 36), 0, 36 + 58 * row), 30)
-		b.Font = Enum.Font.SourceSansBold
-		return b
+	local function sideButton(row, icon)
+		return UIKit.iconButton(hudGui, icon, UDim2.fromOffset(48, 48), UDim2.new(1, -(SHOP_W + 36), 0, 36 + 58 * row), "neutral", 3, GOLD)
 	end
 	local locked = false
-	local lockButton = sideButton(1, "\u{1F513}")
-	lockButton.TextSize = 24
+	local lockButton = sideButton(1, "Unlock")
 	local zoomButtons = {}
 	for i, step in ipairs({ 1, -1 }) do
-		local b = sideButton(1 + i, step > 0 and "+" or "-")
+		local b = sideButton(1 + i, step > 0 and "Plus" or "Minus")
 		b.Visible = UserInputService.TouchEnabled
 		b.MouseButton1Click:Connect(function() WorldView.zoom(step) end)
 		table.insert(zoomButtons, b)
@@ -761,10 +648,55 @@ do
 	lockButton.MouseButton1Click:Connect(function()
 		locked = not locked
 		WorldView.setViewLocked(locked)
-		lockButton.Text = locked and "\u{1F512}" or "\u{1F513}"
-		setButtonColor(lockButton, locked and rgb(226, 128, 44) or BTN)
-		for _, b in ipairs(zoomButtons) do setButtonColor(b, locked and GREY_BTN or BTN) end
+		UIKit.setIcon(lockButton, locked and "Lock" or "Unlock", 3)
+		setButtonColor(lockButton, locked and "primary" or "neutral")
+		for _, b in ipairs(zoomButtons) do setButtonColor(b, locked and "disabled" or "neutral") end
 	end)
+end
+
+-- party (2+ players): one row per player under the cash, "P1  NAME" in that player's colour. It stays
+-- inside the top strip the map already keeps clear (WorldView's top inset), so it covers none of the map.
+do
+	local MAX_ROWS = 4
+	local party = make("Frame", {
+		Position = UDim2.fromOffset(16, 64), Size = UDim2.fromOffset(236, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+	}, hudGui)
+	make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, party)
+	local conns = {}
+	local function refreshParty()
+		for _, c in ipairs(conns) do c:Disconnect() end
+		table.clear(conns)
+		for _, child in ipairs(party:GetChildren()) do
+			if not child:IsA("UIListLayout") then child:Destroy() end
+		end
+		local everyone = Players:GetPlayers()
+		party.Visible = #everyone > 1
+		for i, p in ipairs(everyone) do
+			if i > MAX_ROWS then
+				label(party, {
+					LayoutOrder = i, Size = UDim2.new(1, 0, 0, 20), Text = ("+%d MORE"):format(#everyone - MAX_ROWS),
+					TextSize = 14, TextColor3 = TEXT_DIM, TextXAlignment = Enum.TextXAlignment.Left,
+				})
+				break
+			end
+			local color = Config.PlayerColors[p:GetAttribute("PlayerColor") or 0] or WHITE
+			local row = make("Frame", {
+				LayoutOrder = i, Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = PANEL_EDGE, BackgroundTransparency = 0.15, BorderSizePixel = 0,
+			}, party)
+			local tag = make("Frame", { Size = UDim2.new(0, 34, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0 }, row)
+			label(tag, { Size = UDim2.fromScale(1, 1), Text = "P" .. i, TextSize = 16 })
+			label(row, {
+				Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -48, 1, 0),
+				Text = string.upper(p.DisplayName) .. (p == player and "  (YOU)" or ""), TextSize = 16, TextColor3 = color,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+			table.insert(conns, p:GetAttributeChangedSignal("PlayerColor"):Connect(refreshParty))
+		end
+	end
+	Players.PlayerAdded:Connect(refreshParty)
+	Players.PlayerRemoving:Connect(function() task.defer(refreshParty) end)
+	refreshParty()
 end
 
 -- Small screens: the whole HUD shrinks to fit (see scaledRoot), and the map keeps clear of it
@@ -816,6 +748,9 @@ local function refreshUpgradePanel()
 	end
 	-- the three stat rows depend on what the unit does (Config.UnitTypes)
 	local kind = Config.UnitType(unitName)
+	local icons = ({ Farm = { "Cash", "", "" }, Buffer = { "Star", "Target", "" }, Summoner = { "Sword", "Clock", "" }, Wipe = { "Skull", "Target", "Clock" } })[kind]
+		or { "Sword", "Target", "Bolt" }
+	for i, row in ipairs({ rowDamage, rowRange, rowSpeed }) do row:SetAttribute("Icon", icons[i]) end
 	if kind == "Farm" then
 		rowDamage.Text = statText("INCOME", cur.Income, nxt and nxt.Income, function(v) return "$" .. fmt(v) end)
 		rowRange.Text = "PAID WHEN EACH WAVE ENDS"
@@ -865,28 +800,28 @@ local function refreshUpgradePanel()
 	targetLabel.TextColor3 = (mode == "None") and RED or WHITE
 	local spent = selectedTower:GetAttribute("Spent") or 0
 	sellButton.Text = mine and ("SELL  $" .. fmt(math.floor(spent * Config.SellRefund))) or "SELL  (NOT YOURS)"
-	setButtonColor(sellButton, mine and RED_BTN or GREY_BTN)
+	setButtonColor(sellButton, mine and "danger" or "disabled")
 
 	upName.TextColor3 = GOLD
 	if not nxt and mine then
 		upName.Text = "FULLY UPGRADED!"
 		upButton.Text = "MAX LEVEL"
-		setButtonColor(upButton, GREY_BTN)
-		setButtonColor(upMaxButton, GREY_BTN)
+		setButtonColor(upButton, "disabled")
+		setButtonColor(upMaxButton, "disabled")
 	elseif not mine then
 		local owner = Players:GetPlayerByUserId(selectedTower:GetAttribute("OwnerId") or 0)
 		upName.Text = "Belongs to " .. (owner and owner.DisplayName or "a player who left")
 		local colorIndex = owner and owner:GetAttribute("PlayerColor")
 		if colorIndex and Config.PlayerColors[colorIndex] then upName.TextColor3 = Config.PlayerColors[colorIndex] end
 		upButton.Text = "LOCKED"
-		setButtonColor(upButton, GREY_BTN)
-		setButtonColor(upMaxButton, GREY_BTN)
+		setButtonColor(upButton, "disabled")
+		setButtonColor(upMaxButton, "disabled")
 	else
 		upName.Text = "NEXT: " .. string.upper(nxt.Name)
 		upButton.Text = "UPGRADE  $" .. fmt(nxt.Cost)
 		local affordable = (player:GetAttribute("Money") or 0) >= nxt.Cost
-		setButtonColor(upButton, affordable and GREEN_BTN or rgb(150, 80, 70))
-		setButtonColor(upMaxButton, affordable and GREEN_BTN or rgb(150, 80, 70))
+		setButtonColor(upButton, affordable and "confirm" or "disabled")
+		setButtonColor(upMaxButton, affordable and "confirm" or "disabled")
 	end
 end
 
@@ -974,8 +909,9 @@ local function refreshCards()
 		local usable = money >= unit.Cost and (byUnit[card.Name] or 0) < limit
 		card.Cost.Text = ("$%s  %d/%d"):format(fmt(unit.Cost), byUnit[card.Name] or 0, limit)
 		card.Cost.TextColor3 = usable and GOLD or RED
-		card.Button.BackgroundColor3 = usable and PANEL_LIGHT or rgb(36, 42, 62)
-		card.Stroke.Color = (selectedSlot == slot) and GOLD or PANEL_EDGE
+		card.Button.BackgroundColor3 = usable and C.SLOT or PANEL_EDGE
+		-- outline: the rarity colour, white and thicker while this card is the one being placed
+		card.Stroke.Color = (selectedSlot == slot) and WHITE or card.Rarity
 		card.Stroke.Thickness = (selectedSlot == slot) and 4 or 3
 	end
 end
@@ -1091,20 +1027,17 @@ local function rebuildShop()
 				Name = name,
 				LayoutOrder = slot,
 				Size = UDim2.new(1, 0, 0, 190),
-				BackgroundColor3 = PANEL_LIGHT,
+				BackgroundColor3 = C.SLOT,
 				BorderSizePixel = 0,
 				Text = "",
 				AutoButtonColor = false,
 			}, list)
-			local stroke = make("UIStroke", { Color = PANEL_EDGE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
+			local rarityColor = Config.RarityOf(name).Color
+			local stroke = make("UIStroke", { Color = rarityColor, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
 			makePortrait(card, name)
-			label(card, {
-				Position = UDim2.fromOffset(8, 8),
-				Size = UDim2.fromOffset(30, 18),
-				Text = "[" .. slot .. "]",
-				TextSize = 16,
-				ZIndex = 3,
-			})
+			-- the key that picks this card (1-6), in a small dark box on the portrait's corner
+			local key = make("Frame", { Position = UDim2.fromOffset(8, 9), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = PANEL_EDGE, BorderSizePixel = 0, ZIndex = 3 }, card)
+			label(key, { Size = UDim2.fromScale(1, 1), Text = tostring(slot), TextSize = 16, ZIndex = 3 })
 			do
 				-- the unit's role (#63): GROUND / AIR / HYBRID, or FARM / SUPPORT / SUMMON
 				local role, roleColor = Config.RoleOf(name)
@@ -1154,7 +1087,7 @@ local function rebuildShop()
 				TextSize = 24,
 				TextColor3 = GOLD,
 			})
-			cards[slot] = { Cost = costLabel, Stroke = stroke, Button = card, Name = name }
+			cards[slot] = { Cost = costLabel, Stroke = stroke, Button = card, Name = name, Rarity = rarityColor }
 			card.MouseButton1Click:Connect(function()
 				if selectedSlot == slot then selectUnit(nil) else selectUnit(slot) end
 			end)
@@ -1186,48 +1119,56 @@ local overlay = make("Frame", {
 local resultPanel = pixelPanel(overlay, {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(560, 520),
+	Size = UDim2.fromOffset(560, 560),
 })
 local resultScale = make("UIScale", { Scale = 1 }, resultPanel)
 
+-- the big lettering: blue CLEAR when the stage is won, red GAME OVER on a dark plate when it's lost
 local resultBanner = make("Frame", {
-	Position = UDim2.fromOffset(3, 3),
-	Size = UDim2.new(1, -6, 0, 90),
-	BackgroundColor3 = RED_BTN,
+	Position = UDim2.fromOffset(16, 14),
+	Size = UDim2.new(1, -32, 0, 92),
+	BackgroundColor3 = PANEL_EDGE,
+	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
 }, resultPanel)
-make("Frame", {
-	Position = UDim2.new(0, 0, 1, -6),
-	Size = UDim2.new(1, 0, 0, 6),
-	BackgroundColor3 = PANEL_EDGE,
-	BackgroundTransparency = 0.5,
-	BorderSizePixel = 0,
-}, resultBanner)
 local resultTitle = label(resultBanner, {
-	Position = UDim2.fromOffset(0, 4),
-	Size = UDim2.new(1, 0, 1, -10),
-	TextSize = 52,
-	TextColor3 = WHITE,
+	Position = UDim2.fromOffset(12, 6),
+	Size = UDim2.new(1, -24, 1, -18),
+	TextScaled = true,
+	TextStrokeTransparency = 1,
 	Text = "",
+	ZIndex = 3,
 })
+make("UITextSizeConstraint", { MaxTextSize = 72 }, resultTitle)
+do
+	-- a thick pixel outline and a drop shadow: copies of the title in the outline colour, nudged around it
+	for _, o in ipairs({ { -4, 0 }, { 4, 0 }, { 0, -4 }, { 0, 4 }, { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 }, { 0, 8 } }) do
+		local copy = label(resultBanner, {
+			Position = UDim2.fromOffset(12 + o[1], 6 + o[2]), Size = resultTitle.Size, TextScaled = true,
+			TextColor3 = PANEL_EDGE, TextStrokeTransparency = 1, Text = "", ZIndex = 2,
+		})
+		make("UITextSizeConstraint", { MaxTextSize = 72 }, copy)
+		resultTitle:GetPropertyChangedSignal("Text"):Connect(function() copy.Text = resultTitle.Text end)
+	end
+end
 local resultSub = label(resultPanel, {
-	Position = UDim2.fromOffset(0, 104),
-	Size = UDim2.new(1, 0, 0, 30),
+	Position = UDim2.fromOffset(0, 112),
+	Size = UDim2.new(1, 0, 0, 28),
 	TextSize = 20,
 	TextColor3 = TEXT_DIM,
 	Text = "",
 })
 
-local function resultRow(y, name)
-	local row = make("Frame", {
-		Position = UDim2.fromOffset(40, y),
-		Size = UDim2.new(1, -80, 0, 38),
-		BackgroundColor3 = PANEL_EDGE,
-		BorderSizePixel = 0,
-	}, resultPanel)
+-- one result line: an icon, its name and the value on the right, in a dark slot
+local function resultRow(y, name, icon)
+	local row = UIKit.slot(resultPanel, { Position = UDim2.fromOffset(40, y), Size = UDim2.new(1, -80, 0, 38) })
+	local i = MenuKit.icon(icon, 3)
+	i.AnchorPoint = Vector2.new(0, 0.5)
+	i.Position = UDim2.new(0, 10, 0.5, 0)
+	i.Parent = row
 	label(row, {
-		Position = UDim2.fromOffset(14, 0),
-		Size = UDim2.new(0.5, 0, 1, 0),
+		Position = UDim2.fromOffset(46, 0),
+		Size = UDim2.new(0.5, -46, 1, 0),
 		Text = name,
 		TextSize = 20,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -1241,49 +1182,79 @@ local function resultRow(y, name)
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
 end
-local rowRound = resultRow(150, "ROUND REACHED")
-local rowTime = resultRow(196, "TIME")
-local rowLives = resultRow(242, "LIVES LEFT")
-local rewardsLabel = label(resultPanel, {
+local rowRound = resultRow(150, "ROUND REACHED", "Star")
+local rowTime = resultRow(196, "TIME", "Clock")
+local rowLives = resultRow(242, "LIVES LEFT", "Heart")
+-- the rewards: a title, icon + amount chips, then a line for XP and level ups
+local rewardsBox = make("Frame", {
 	Position = UDim2.fromOffset(40, 290),
-	Size = UDim2.new(1, -80, 0, 116),
-	TextSize = 18,
-	TextColor3 = GOLD,
-	TextWrapped = true,
-	Text = "",
-})
+	Size = UDim2.new(1, -80, 0, 176),
+	BackgroundTransparency = 1,
+}, resultPanel)
+make("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, rewardsBox)
 local lastRewards = nil
-local function rewardsText(r)
-	if not r then return "" end
-	local parts = {}
-	if r.Gems and r.Gems > 0 then table.insert(parts, "+" .. fmt(r.Gems) .. " Gems") end
+local function showRewards(r)
+	for _, child in ipairs(rewardsBox:GetChildren()) do
+		if not child:IsA("UIListLayout") then child:Destroy() end
+	end
+	if not r then return end
+	local chips = {} -- { icon, text, colour }
+	if r.Gems and r.Gems > 0 then table.insert(chips, { "Gem", "+" .. fmt(r.Gems), C.GEMS }) end
 	for _, key in ipairs(Config.MaterialOrder) do
 		local n = r.Materials and r.Materials[key]
-		if n and n > 0 then table.insert(parts, "+" .. fmt(n) .. " " .. Config.Materials[key].Name) end
+		if n and n > 0 then table.insert(chips, { key, "+" .. fmt(n), Config.Materials[key].Color }) end
 	end
 	for _, a in ipairs(r.Artifacts or {}) do -- artifacts that dropped (#21)
-		table.insert(parts, ("%s %s artifact"):format(a.Rarity, Config.DescribeMods({ [a.Stat] = a.Value })))
+		table.insert(chips, { "Ring", ("%s %s"):format(string.upper(a.Rarity), Config.DescribeMods({ [a.Stat] = a.Value })), GOLD })
 	end
 	for _, name in ipairs(r.Units or {}) do -- units the stage dropped (#25)
-		table.insert(parts, "NEW UNIT: " .. Config.DisplayName(name))
+		table.insert(chips, { "Star", "NEW UNIT: " .. string.upper(Config.DisplayName(name)), GOLD })
 	end
-	if #parts == 0 then return "NO REWARDS" end
-	local text = "REWARDS\n" .. table.concat(parts, "   ")
+	label(rewardsBox, { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 26), Text = #chips == 0 and "NO REWARDS" or "REWARDS", TextSize = 22, TextColor3 = GOLD })
+	if #chips > 0 then
+		local grid = make("Frame", { LayoutOrder = 2, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, rewardsBox)
+		make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal, Wraps = true, HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder,
+		}, grid)
+		for i, chip in ipairs(chips) do
+			local f = make("Frame", {
+				LayoutOrder = i, Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundColor3 = PANEL_EDGE, BorderSizePixel = 0,
+			}, grid)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8) }, f)
+			make("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder,
+			}, f)
+			local icon = MenuKit.icon(chip[1], 3)
+			icon.LayoutOrder = 1
+			icon.Parent = f
+			label(f, { LayoutOrder = 2, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 28), Text = chip[2], TextSize = 18, TextColor3 = chip[3] })
+		end
+	end
+	local extra = {}
 	if r.UnitXP and r.UnitXP > 0 then
-		text ..= "\n+" .. fmt(r.UnitXP) .. " XP to every equipped unit"
+		table.insert(extra, "+" .. fmt(r.UnitXP) .. " XP to every equipped unit")
 	end
 	if r.LevelUps and #r.LevelUps > 0 then
 		local ups = {}
 		for _, up in ipairs(r.LevelUps) do
 			table.insert(ups, ("%s LV%d"):format(Config.DisplayName(up.Name), up.Level))
 		end
-		text ..= "\nLEVEL UP: " .. table.concat(ups, ", ")
+		table.insert(extra, "LEVEL UP: " .. table.concat(ups, ", "))
 	end
-	return text
+	if #extra > 0 then
+		label(rewardsBox, {
+			LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 44), Text = table.concat(extra, "\n"), TextSize = 16,
+			TextWrapped = true, TextColor3 = TEXT_DIM,
+		})
+	end
 end
 
-local retryButton = pixelButton(resultPanel, "RETRY", UDim2.fromOffset(250, 64), UDim2.new(0.5, -135, 1, -50), 30, GREEN_BTN, GREEN_EDGE, WHITE)
-local menuButton = pixelButton(resultPanel, "MAIN MENU", UDim2.fromOffset(250, 64), UDim2.new(0.5, 135, 1, -50), 26)
+local retryButton = pixelButton(resultPanel, "RETRY", UDim2.fromOffset(250, 64), UDim2.new(0.5, -135, 1, -50), 30, "primary")
+UIKit.setIcon(retryButton, "Retry", 3, UITheme.roles.primary.Text, true)
+local menuButton = pixelButton(resultPanel, "MAIN MENU", UDim2.fromOffset(250, 64), UDim2.new(0.5, 135, 1, -50), 26, "nav")
 
 local function formatClock(sec)
 	sec = math.max(0, math.floor(sec))
@@ -1303,8 +1274,9 @@ local function showResult(state)
 	end
 	local won = state == "Victory"
 	local reason = workspace:GetAttribute("EndReason")
-	resultTitle.Text = won and "STAGE CLEAR!" or "STAGE FAILED"
-	resultBanner.BackgroundColor3 = won and GREEN_BTN or RED_BTN
+	resultTitle.Text = won and "CLEAR" or "GAME OVER"
+	resultTitle.TextColor3 = won and C.CLEAR or C.GAME_OVER
+	resultBanner.BackgroundTransparency = won and 1 or 0
 	if won then
 		resultSub.Text = ("All %d rounds survived!"):format(workspace:GetAttribute("TotalRounds") or 0)
 	elseif reason == "Surrender" then
@@ -1317,10 +1289,10 @@ local function showResult(state)
 		or tostring(workspace:GetAttribute("Round") or 0)
 	rowTime.Text = formatClock(workspace:GetAttribute("StageTime") or 0)
 	rowLives.Text = fmt(workspace:GetAttribute("Lives") or 0)
-	rewardsLabel.Text = rewardsText(lastRewards)
 	if not resultShown then
+		showRewards(lastRewards) -- later updates come through StageRewards
 		resultShown = true
-		local fit = screenFit(560, 520) -- smaller on small screens
+		local fit = screenFit(560, 560) -- smaller on small screens
 		resultScale.Scale = 0.75 * fit
 		TweenService:Create(resultScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
 	end
@@ -1339,36 +1311,38 @@ local settingsDim = make("TextButton", {
 local settingsPanel = pixelPanel(settingsDim, {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(420, 484),
+	Size = UDim2.fromOffset(440, 500),
 })
 make("UIScale", {}, settingsPanel) -- shrinks on small screens (openSettings)
-label(settingsPanel, {
-	Position = UDim2.fromOffset(0, 14),
-	Size = UDim2.new(1, 0, 0, 44),
-	Text = "SETTINGS",
-	TextSize = 36,
-	TextColor3 = GOLD,
-})
+UIKit.header(settingsPanel, "SETTINGS", { y = 6, icon = "Gear" })
 
 local mainView = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, settingsPanel)
--- AUTO SKIP shows MY choice; the line under it explains what it does
-local autoSkipButton = pixelButton(mainView, "AUTO SKIP: ON", UDim2.fromOffset(330, 54), UDim2.new(0.5, 0, 0, 94), 22)
-local autoSkipTeamLabel = label(mainView, {
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 126),
-	Size = UDim2.new(1, -40, 0, 20),
-	Text = "",
-	TextSize = 14,
-	TextColor3 = TEXT_DIM,
-})
-local healthBarsButton = pixelButton(mainView, "HEALTH BARS: HOVER", UDim2.fromOffset(330, 54), UDim2.new(0.5, 0, 0, 182), 22)
-local resumeButton = pixelButton(mainView, "RESUME", UDim2.fromOffset(300, 64), UDim2.new(0.5, 0, 0, 268), 30, GREEN_BTN, GREEN_EDGE, WHITE)
-local surrenderButton = pixelButton(mainView, "SURRENDER", UDim2.fromOffset(300, 64), UDim2.new(0.5, 0, 0, 348), 30, RED_BTN, RED_EDGE, WHITE)
+-- one row per setting: its name, a toggle on the right and a hint line under it (toggle.Hint)
+local function settingRow(y, name)
+	label(mainView, {
+		Position = UDim2.fromOffset(24, y), Size = UDim2.new(1, -170, 0, 40), Text = name, TextSize = 20,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	local toggle = UIKit.toggle(mainView, UDim2.new(1, -136, 0, y), UDim2.fromOffset(112, 40), false)
+	toggle.Hint = label(mainView, {
+		Position = UDim2.fromOffset(24, y + 46), Size = UDim2.new(1, -48, 0, 20), Text = "", TextSize = 14,
+		TextColor3 = TEXT_DIM, TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	return toggle
+end
+-- AUTO SKIP shows MY choice (refreshHud); its hint explains what it does
+local autoSkipButton = settingRow(86, "AUTO SKIP")
+autoSkipButton.onChange = function(on) Remote.SetAutoSkip:FireServer(on) end
+local healthBarsButton = settingRow(170, "ALWAYS SHOW HEALTH BARS")
+local resumeButton = pixelButton(mainView, "RESUME", UDim2.fromOffset(300, 64), UDim2.new(0.5, 0, 0, 290), 30, "confirm")
+UIKit.setIcon(resumeButton, "Play", 3, WHITE, true)
+local surrenderButton = pixelButton(mainView, "SURRENDER", UDim2.fromOffset(300, 64), UDim2.new(0.5, 0, 0, 370), 26, "danger")
+UIKit.setIcon(surrenderButton, "Skull", 3, nil, true)
 label(mainView, {
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 400),
+	Position = UDim2.new(0.5, 0, 0, 414),
 	Size = UDim2.new(1, -40, 0, 50),
-	Text = "Surrender ends the stage and shows the stage failed screen.",
+	Text = "Surrender ends the stage and shows the game over screen.",
 	TextSize = 16,
 	TextWrapped = true,
 	TextColor3 = TEXT_DIM,
@@ -1377,28 +1351,28 @@ label(mainView, {
 local confirmView = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }, settingsPanel)
 label(confirmView, {
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 80),
+	Position = UDim2.new(0.5, 0, 0, 96),
 	Size = UDim2.new(1, -50, 0, 90),
 	Text = "Are you sure?\nYour progress will be lost.",
 	TextSize = 26,
 	TextWrapped = true,
 })
-local yesButton = pixelButton(confirmView, "YES, SURRENDER", UDim2.fromOffset(300, 60), UDim2.new(0.5, 0, 0, 205), 24, RED_BTN, RED_EDGE, WHITE)
-local noButton = pixelButton(confirmView, "NO, KEEP PLAYING", UDim2.fromOffset(300, 60), UDim2.new(0.5, 0, 0, 275), 24, GREEN_BTN, GREEN_EDGE, WHITE)
+local yesButton = pixelButton(confirmView, "YES, SURRENDER", UDim2.fromOffset(300, 60), UDim2.new(0.5, 0, 0, 230), 24, "danger")
+local noButton = pixelButton(confirmView, "NO, KEEP PLAYING", UDim2.fromOffset(300, 60), UDim2.new(0.5, 0, 0, 304), 24, "confirm")
 
 local alwaysHealthBars = false
 local function refreshHealthBarsButton()
-	healthBarsButton.Text = alwaysHealthBars and "HEALTH BARS: ALWAYS"
-		or (touch.active() and "HEALTH BARS: TAP" or "HEALTH BARS: HOVER")
-	setButtonColor(healthBarsButton, alwaysHealthBars and GREEN_BTN or BTN)
+	healthBarsButton.set(alwaysHealthBars)
+	healthBarsButton.Hint.Text = alwaysHealthBars and "Every health bar is always shown"
+		or (touch.active() and "Off: tap an enemy to see its health" or "Off: hover an enemy to see its health")
 end
 refreshHealthBarsButton()
-healthBarsButton.MouseButton1Click:Connect(function()
-	alwaysHealthBars = not alwaysHealthBars
+healthBarsButton.onChange = function(on)
+	alwaysHealthBars = on
 	WorldView.setAlwaysHealthBars(alwaysHealthBars)
 	refreshHealthBarsButton()
 	Remote.SetSetting:FireServer("AlwaysHealthBars", alwaysHealthBars) -- remembered between sessions
-end)
+end
 
 local function closeSettings()
 	settingsDim.Visible = false
@@ -1406,7 +1380,7 @@ local function closeSettings()
 	confirmView.Visible = false
 end
 local function openSettings()
-	settingsPanel:FindFirstChildOfClass("UIScale").Scale = screenFit(420, 484)
+	settingsPanel:FindFirstChildOfClass("UIScale").Scale = screenFit(440, 500)
 	refreshHealthBarsButton() -- HOVER or TAP, depending on the last input
 	mainView.Visible = true
 	confirmView.Visible = false
@@ -1435,10 +1409,10 @@ end)
 -- =====================================================================
 --  Refresh + wiring
 -- =====================================================================
-local SPEED_COLORS = {
-	[1] = BTN,
-	[2] = rgb(62, 160, 84),
-	[3] = rgb(226, 128, 44),
+local SPEED_COLORS = { -- button roles (UITheme.roles)
+	[1] = "nav",
+	[2] = "confirm",
+	[3] = "primary",
 }
 
 local function refreshHud()
@@ -1469,13 +1443,12 @@ local function refreshHud()
 	local inMatch = player:GetAttribute("InMatch") == true
 	local speed = workspace:GetAttribute("GameSpeed") or 1
 	speedButton.Text = "SPEED  X" .. speed -- set by the host
-	setButtonColor(speedButton, SPEED_COLORS[speed] or BTN)
+	setButtonColor(speedButton, SPEED_COLORS[speed] or "nav")
 	-- Auto Skip ON = this player skips every wave by themselves (once most of it is out);
 	-- OFF = they press SKIP. The next round starts early once every player skips.
 	local mineAuto = player:GetAttribute("VoteAutoSkip") == true
-	autoSkipButton.Text = mineAuto and "AUTO SKIP: ON" or "AUTO SKIP: OFF"
-	setButtonColor(autoSkipButton, mineAuto and GREEN_BTN or rgb(150, 80, 70))
-	autoSkipTeamLabel.Text = mineAuto and "You skip each wave once most of it is out"
+	autoSkipButton.set(mineAuto)
+	autoSkipButton.Hint.Text = mineAuto and "You skip each wave once most of it is out"
 		or "Press SKIP next to the round timer to move on"
 
 	-- skip wave: for players with Auto Skip OFF (Auto Skip ON players skip by themselves and are counted)
@@ -1483,7 +1456,7 @@ local function refreshHud()
 	skipWaveButton.Visible = currentState() == "Playing" and workspace:GetAttribute("Phase") == "Match"
 		and inMatch and not mineAuto and round >= 1 and not lastRound
 	skipWaveButton.Text = multi and ("SKIP %d/%d"):format(workspace:GetAttribute("SkipVotes") or 0, voters) or "SKIP"
-	setButtonColor(skipWaveButton, myVoteSkip and GREEN_BTN or BTN)
+	setButtonColor(skipWaveButton, myVoteSkip and "confirm" or "nav")
 
 	-- surrender: everyone in the match has to agree (solo: at once)
 	local myVoteSurrender = player:GetAttribute("VoteSurrender") == true
@@ -1495,605 +1468,26 @@ local function refreshHud()
 		surrenderButton.Text = (myVoteSurrender and "CANCEL VOTE %d/%d" or "SURRENDER %d/%d")
 			:format(workspace:GetAttribute("SurrenderVotes") or 0, voters)
 	end
-	setButtonColor(surrenderButton, (inMatch and not myVoteSurrender) and RED_BTN or GREY_BTN)
+	setButtonColor(surrenderButton, (inMatch and not myVoteSurrender) and "danger" or "disabled")
 	refreshCards()
 	refreshUpgradePanel()
 	updateHint()
 	if overlay.Visible then showResult(currentState()) end
 end
 
--- =====================================================================
---  INVENTORY: loadout, unit list (sort / filter), unit details (equip, feed Essence, lock, sell),
---  materials and SUMMON. Data comes from the server's saved profile; every action goes through
---  a RemoteFunction and the server sends the updated profile back.
--- =====================================================================
--- Built inside its own function: Luau allows only 200 locals per function, and the main
--- chunk of this script is close to that limit.
-local function buildInventory()
-
-	local INV_W, INV_H = 780, 620
-	local inventoryDim = make("TextButton", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = BLACK,
-		BackgroundTransparency = 0.5,
-		BorderSizePixel = 0,
-		Text = "",
-		AutoButtonColor = false,
-		Visible = false,
-	}, popupGui)
-	local inventoryPanel = pixelPanel(inventoryDim, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(INV_W, INV_H),
-		Active = true, -- clicks on the panel must not reach the dim background (which closes it)
-	})
-	-- the panel shrinks on small screens
-	local inventoryScale = make("UIScale", { Scale = 1 }, inventoryPanel)
-	local function fitInventory()
-		local size = inventoryDim.AbsoluteSize
-		if size.X > 0 then
-			inventoryScale.Scale = math.min(1, (size.X - 24) / INV_W, (size.Y - 24) / INV_H)
-		end
-	end
-	inventoryDim:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitInventory)
-
-	label(inventoryPanel, {
-		Position = UDim2.fromOffset(0, 12),
-		Size = UDim2.new(1, 0, 0, 44),
-		Text = "INVENTORY",
-		TextSize = 36,
-		TextColor3 = GOLD,
-	})
-	local gemsLabel = label(inventoryPanel, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -20, 0, 20),
-		Size = UDim2.fromOffset(200, 30),
-		Text = "GEMS: 0",
-		TextSize = 22,
-		TextColor3 = rgb(120, 220, 255),
-		TextXAlignment = Enum.TextXAlignment.Right,
-	})
-	local goldLabel = label(inventoryPanel, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -20, 0, 46),
-		Size = UDim2.fromOffset(200, 30),
-		Text = "GOLD: 0",
-		TextSize = 18,
-		TextColor3 = Config.GoldColor,
-		TextXAlignment = Enum.TextXAlignment.Right,
-	})
-	local unitsTab = pixelButton(inventoryPanel, "UNITS", UDim2.fromOffset(220, 44), UDim2.new(0, 140, 0, 82), 22)
-	local materialsTab = pixelButton(inventoryPanel, "MATERIALS", UDim2.fromOffset(200, 44), UDim2.new(0, 370, 0, 82), 22)
-
-	local unitsView = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, inventoryPanel)
-	local materialsView = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }, inventoryPanel)
-
-	-- message line above the bottom buttons (summon results, errors, "pick a slot"...)
-	local invMessage = label(inventoryPanel, {
-		Position = UDim2.fromOffset(20, 532),
-		Size = UDim2.new(1, -40, 0, 24),
-		Text = "",
-		TextSize = 18,
-		TextColor3 = TEXT_DIM,
-	})
-	local function invNotify(text, color)
-		invMessage.Text = text
-		invMessage.TextColor3 = color or TEXT_DIM
-	end
-
-	local inventoryClose = pixelButton(inventoryPanel, "CLOSE", UDim2.fromOffset(420, 56), UDim2.new(0.5, 0, 0, 584), 28, RED_BTN, RED_EDGE, WHITE)
-
-	local function clearGui(container)
-		for _, child in ipairs(container:GetChildren()) do
-			if not child:IsA("UIListLayout") and not child:IsA("UIGridLayout") and not child:IsA("UIPadding") then
-				child:Destroy()
-			end
-		end
-	end
-
-	local function spaText(v)
-		return (("%.2f"):format(v):gsub("0+$", ""):gsub("%.$", "")) .. "s"
-	end
-
-	-- small sprite (for loadout slots); fits a box of `boxSize` pixels
-	local function miniSprite(parent, name, boxSize)
-		local w, h = PixelArt.size(name)
-		local scale = math.max(1, math.floor((boxSize - 8) / math.max(w, h)))
-		local holder = make("Frame", {
-			Position = UDim2.new(0.5, -(w * scale) / 2, 0.5, -(h * scale) / 2),
-			Size = UDim2.fromOffset(0, 0),
-			BackgroundTransparency = 1,
-		}, parent)
-		local scaler = make("Frame", { Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1 }, holder)
-		make("UIScale", { Scale = scale }, scaler)
-		PixelArt.sprite(name).Parent = scaler
-	end
-
-	-- ===== state =====
-	local inventoryTab = "Units"
-	local SORT_MODES = { "Rarity", "Level", "Newest" }
-	local sortMode = "Rarity"
-	local filterMode = "All"          -- "All" or a rarity name
-	local selectedInvUid = nil        -- unit shown in the detail panel
-	local pickingSlotFor = nil        -- unit waiting for the player to pick a loadout slot (loadout full)
-	local sellConfirmUntil = 0
-	local invBusy = false
-
-	-- calls an inventory RemoteFunction; shows the server's message when it says no
-	local function invCall(remote, ...)
-		if invBusy then return false end
-		invBusy = true
-		local args = table.pack(...)
-		local ok, success, a, b = pcall(function()
-			return remote:InvokeServer(table.unpack(args, 1, args.n))
-		end)
-		invBusy = false
-		if not ok then
-			invNotify("Something went wrong, try again", RED)
-			return false
-		end
-		if not success then invNotify(tostring(a or "Not possible"), RED) end
-		return success, a, b
-	end
-
-	-- ===== loadout strip =====
-	label(unitsView, {
-		Position = UDim2.fromOffset(20, 108),
-		Size = UDim2.fromOffset(300, 20),
-		Text = "LOADOUT  (used in stages, keys 1-" .. Config.LoadoutSlots .. ")",
-		TextSize = 15,
-		TextColor3 = GOLD,
-		TextXAlignment = Enum.TextXAlignment.Left,
-	})
-	local slotButtons = {}
-	for slot = 1, Config.LoadoutSlots do
-		local b = make("TextButton", {
-			Position = UDim2.fromOffset(20 + (slot - 1) * 76, 132),
-			Size = UDim2.fromOffset(68, 68),
-			BackgroundColor3 = rgb(20, 24, 40),
-			BorderSizePixel = 0,
-			Text = "",
-			AutoButtonColor = false,
-		}, unitsView)
-		local stroke = make("UIStroke", { Color = PANEL_EDGE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-		local content = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, b)
-		slotButtons[slot] = { Button = b, Stroke = stroke, Content = content }
-	end
-
-	-- ===== sort / filter =====
-	local sortButton = pixelButton(unitsView, "SORT: RARITY", UDim2.fromOffset(200, 32), UDim2.new(0, 120, 0, 222), 15)
-	local filterButton = pixelButton(unitsView, "SHOW: ALL", UDim2.fromOffset(200, 32), UDim2.new(0, 330, 0, 222), 15)
-
-	-- ===== unit grid =====
-	local unitsScroll = make("ScrollingFrame", {
-		Position = UDim2.fromOffset(20, 246),
-		Size = UDim2.fromOffset(470, 280),
-		BackgroundColor3 = rgb(20, 24, 40),
-		BorderSizePixel = 0,
-		ScrollBarThickness = 8,
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		CanvasSize = UDim2.fromOffset(0, 0),
-	}, unitsView)
-	make("UIGridLayout", { CellSize = UDim2.fromOffset(140, 176), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, unitsScroll)
-	make("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingLeft = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, unitsScroll)
-
-	-- ===== detail panel =====
-	local detail = make("Frame", {
-		Position = UDim2.fromOffset(505, 108),
-		Size = UDim2.fromOffset(255, 418),
-		BackgroundColor3 = PANEL_LIGHT,
-		BorderSizePixel = 0,
-	}, unitsView)
-	make("UIStroke", { Color = PANEL_EDGE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, detail)
-	local detailEmpty = label(detail, {
-		Size = UDim2.fromScale(1, 1),
-		Text = "SELECT A UNIT",
-		TextSize = 20,
-		TextColor3 = TEXT_DIM,
-	})
-	local detailContent = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }, detail)
-	local detailPortrait = make("Frame", { Size = UDim2.new(1, 0, 0, 96), BackgroundTransparency = 1 }, detailContent)
-	-- one line of text that shrinks to stay inside the panel (long names, traits and abilities)
-	local function detailLine(y, size, color)
-		local line = label(detailContent, {
-			Position = UDim2.fromOffset(14, y),
-			Size = UDim2.new(1, -28, 0, size + 4),
-			Text = "",
-			TextScaled = true,
-			TextColor3 = color or WHITE,
-			TextXAlignment = Enum.TextXAlignment.Left,
-		})
-		make("UITextSizeConstraint", { MaxTextSize = size, MinTextSize = 6 }, line)
-		return line
-	end
-	local dName = detailLine(98, 22)
-	local dSub = detailLine(124, 16, GOLD)
-	local xpBack = make("Frame", { Position = UDim2.fromOffset(14, 148), Size = UDim2.new(1, -28, 0, 16), BackgroundColor3 = rgb(18, 22, 34), BorderSizePixel = 0 }, detailContent)
-	make("UIStroke", { Color = PANEL_EDGE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, xpBack)
-	local xpFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = rgb(110, 200, 255), BorderSizePixel = 0 }, xpBack)
-	local xpText = label(xpBack, { Size = UDim2.fromScale(1, 1), Text = "", TextSize = 13, ZIndex = 3 })
-	local dDamage = detailLine(170, 16, TEXT_DIM)
-	local dRange = detailLine(190, 16, TEXT_DIM)
-	local dSpeed = detailLine(210, 16, TEXT_DIM)
-	local dAbility = detailLine(230, 14, GREEN)
-	local dState = detailLine(250, 15, TEXT_DIM)
-	local equipButton = pixelButton(detailContent, "EQUIP", UDim2.new(1, -28, 0, 40), UDim2.new(0.5, 0, 0, 294), 20, GREEN_BTN, GREEN_EDGE, WHITE)
-	local feed1Button = pixelButton(detailContent, "FEED 1", UDim2.fromOffset(108, 36), UDim2.new(0, 68, 0, 340), 16)
-	local feed10Button = pixelButton(detailContent, "FEED 10", UDim2.fromOffset(108, 36), UDim2.new(1, -68, 0, 340), 16)
-	local dEssence = label(detailContent, {
-		Position = UDim2.fromOffset(14, 360),
-		Size = UDim2.new(1, -28, 0, 16),
-		Text = "",
-		TextScaled = true,
-		TextColor3 = TEXT_DIM,
-	})
-	make("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 6 }, dEssence)
-	local lockButton = pixelButton(detailContent, "LOCK", UDim2.fromOffset(108, 34), UDim2.new(0, 68, 0, 394), 16)
-	local sellButtonInv = pixelButton(detailContent, "SELL", UDim2.fromOffset(108, 34), UDim2.new(1, -68, 0, 394), 16, RED_BTN, RED_EDGE, WHITE)
-
-	-- ===== materials =====
-	local materialsScroll = make("ScrollingFrame", {
-		Position = UDim2.fromOffset(20, 110),
-		Size = UDim2.new(1, -40, 0, 416),
-		BackgroundColor3 = rgb(20, 24, 40),
-		BorderSizePixel = 0,
-		ScrollBarThickness = 8,
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		CanvasSize = UDim2.fromOffset(0, 0),
-	}, materialsView)
-	make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, materialsScroll)
-	make("UIPadding", { PaddingTop = UDim.new(0, 10), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 18), PaddingBottom = UDim.new(0, 10) }, materialsScroll)
-
-	-- ===== refresh =====
-	local refreshInventory -- defined below; the buttons call it
-
-	local function ownedUnitsSorted()
-		local owned = {}
-		if profile then
-			for _, u in pairs(profile.Units) do
-				if Config.Units[u.Name] and (filterMode == "All" or Config.Units[u.Name].Rarity == filterMode) then
-					table.insert(owned, u)
-				end
-			end
-		end
-		table.sort(owned, function(a, b)
-			local ra, rb = Config.RarityOf(a.Name).Order, Config.RarityOf(b.Name).Order
-			if sortMode == "Level" and a.Level ~= b.Level then return a.Level > b.Level end
-			if sortMode == "Newest" and (a.Obtained or 0) ~= (b.Obtained or 0) then return (a.Obtained or 0) > (b.Obtained or 0) end
-			if ra ~= rb then return ra > rb end
-			if a.Level ~= b.Level then return a.Level > b.Level end
-			if (a.Obtained or 0) ~= (b.Obtained or 0) then return (a.Obtained or 0) > (b.Obtained or 0) end
-			return a.Id < b.Id
-		end)
-		return owned
-	end
-
-	local function refreshLoadoutStrip()
-		for slot, s in pairs(slotButtons) do
-			s.Content:ClearAllChildren()
-			local u = slotUnit(slot)
-			local picking = pickingSlotFor ~= nil
-			s.Stroke.Color = picking and GOLD or ((u and u.Id == selectedInvUid) and WHITE or (u and Config.RarityOf(u.Name).Color or PANEL_EDGE))
-			s.Stroke.Thickness = (picking or (u and u.Id == selectedInvUid)) and 4 or 3
-			label(s.Content, { Position = UDim2.fromOffset(3, 2), Size = UDim2.fromOffset(20, 14), Text = tostring(slot), TextSize = 12, ZIndex = 3 })
-			if u then
-				miniSprite(s.Content, u.Name, 60)
-				label(s.Content, { Position = UDim2.new(0, 0, 1, -15), Size = UDim2.new(1, 0, 0, 14), Text = "LV" .. u.Level, TextSize = 12, TextColor3 = GOLD, ZIndex = 3 })
-			else
-				label(s.Content, { Size = UDim2.fromScale(1, 1), Text = "EMPTY", TextSize = 12, TextColor3 = TEXT_DIM })
-			end
-		end
-	end
-
-	local function unitCard(order, name, instance)
-		local rarity = Config.RarityOf(name)
-		local selected = instance ~= nil and instance.Id == selectedInvUid
-		local card = make("TextButton", {
-			LayoutOrder = order,
-			BackgroundColor3 = instance and PANEL_LIGHT or rgb(36, 42, 62),
-			BorderSizePixel = 0,
-			Text = "",
-			AutoButtonColor = false,
-		}, unitsScroll)
-		make("UIStroke", {
-			Color = selected and WHITE or (instance and rarity.Color or PANEL_EDGE),
-			Thickness = selected and 4 or 3,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		}, card)
-		makePortrait(card, name)
-		do
-			-- role tag (#63) and LIMITED tag (#25) in the card's top corners
-			local role, roleColor = Config.RoleOf(name)
-			label(card, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), Size = UDim2.fromOffset(80, 14), Text = role, TextSize = 12, TextColor3 = roleColor, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3 })
-			if Config.Units[name].Limited then
-				label(card, { Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(80, 14), Text = "LIMITED", TextSize = 12, TextColor3 = rgb(255, 110, 150), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
-			end
-		end
-		label(card, { Position = UDim2.fromOffset(0, 92), Size = UDim2.new(1, 0, 0, 22), Text = Config.DisplayName(name), TextSize = 18, TextColor3 = rarity.Color })
-		if instance then
-			label(card, {
-				Position = UDim2.fromOffset(0, 114), Size = UDim2.new(1, 0, 0, 20),
-				Text = ("LV %d/%d"):format(instance.Level, Config.MaxUnitLevel(name)),
-				TextSize = 16, TextColor3 = GOLD,
-			})
-			local stats = Config.ScaledStats(name, 1, instance.Level, Config.UnitMods(instance, profile.Artifacts))
-			label(card, { Position = UDim2.fromOffset(0, 136), Size = UDim2.new(1, 0, 0, 18), Text = Config.UnitSummary(name, stats), TextSize = 13, TextColor3 = TEXT_DIM })
-			local slot = loadoutSlotOf(instance.Id)
-			if slot then
-				label(card, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(30, 16), Text = "E" .. slot, TextSize = 14, TextColor3 = GREEN, ZIndex = 3 })
-			end
-			if instance.Locked then
-				label(card, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(44, 16), Text = "LOCK", TextSize = 13, TextColor3 = RED, ZIndex = 3 })
-			end
-			card.MouseButton1Click:Connect(function()
-				selectedInvUid = instance.Id
-				pickingSlotFor = nil
-				sellConfirmUntil = 0
-				refreshInventory()
-			end)
-		end
-	end
-
-	local function refreshUnitGrid()
-		clearGui(unitsScroll)
-		local owned = ownedUnitsSorted()
-		for i, u in ipairs(owned) do unitCard(i, u.Name, u) end
-		local total = 0
-		if profile then for _ in pairs(profile.Units) do total += 1 end end
-		unitsTab.Text = ("UNITS %d/%d"):format(total, Config.MaxUnitsOwned)
-		sortButton.Text = "SORT: " .. string.upper(sortMode)
-		filterButton.Text = "SHOW: " .. string.upper(filterMode)
-	end
-
-	-- slot holding ANOTHER copy of the same unit type as u (the loadout allows one copy per unit)
-	local function sameTypeSlot(u)
-		for slot, id in ipairs(profile.Loadout) do
-			local other = id ~= u.Id and profile.Units[id]
-			if other and other.Name == u.Name then return slot end
-		end
-		return nil
-	end
-
-	local function firstAbility(name)
-		for i, lv in ipairs(Config.Units[name].Levels) do
-			if lv.Ability then return i, lv.Ability end
-		end
-		return nil
-	end
-
-	local function refreshDetail()
-		local u = profile and selectedInvUid and profile.Units[selectedInvUid]
-		detailEmpty.Visible = not u
-		detailContent.Visible = u ~= nil
-		if not u then return end
-		local name = u.Name
-		local rarity = Config.RarityOf(name)
-		local maxLevel = Config.MaxUnitLevel(name)
-
-		detailPortrait:ClearAllChildren()
-		makePortrait(detailPortrait, name)
-		dName.Text = Config.DisplayName(name)
-		dName.TextColor3 = rarity.Color
-		local trait = Config.Traits[u.Trait or ""] -- TRAIT ROLL trait (#20)
-		dSub.Text = ("%s   LV %d/%d%s"):format(string.upper(Config.Units[name].Rarity or ""), u.Level, maxLevel,
-			trait and ("   " .. string.upper(trait.Name)) or "")
-
-		if u.Level >= maxLevel then
-			xpFill.Size = UDim2.fromScale(1, 1)
-			xpText.Text = "MAX LEVEL"
-		else
-			local need = Config.XpToNext(u.Level)
-			xpFill.Size = UDim2.fromScale(math.clamp((u.XP or 0) / need, 0, 1), 1)
-			xpText.Text = ("%s / %s XP"):format(fmt(u.XP or 0), fmt(need))
-		end
-
-		local mods = Config.UnitMods(u, profile.Artifacts)
-		local stats = Config.ScaledStats(name, 1, u.Level, mods)
-		local nextStats = u.Level < maxLevel and Config.ScaledStats(name, 1, u.Level + 1, mods)
-		if Config.UnitType(name) then
-			-- farms, buffers, summoners...: their own main stat instead of damage / range / speed
-			dDamage.Text = Config.UnitSummary(name, stats)
-			dRange.Text = ""
-			dSpeed.Text = ""
-		else
-			dDamage.Text = "DAMAGE  " .. fmtNum(stats.Damage) .. (nextStats and ("  (next " .. fmtNum(nextStats.Damage) .. ")") or "")
-			dRange.Text = "RANGE   " .. fmtNum(stats.Range)
-			dSpeed.Text = "SPA     " .. spaText(stats.Cooldown)
-		end
-		local abilityLevel, ability = firstAbility(name)
-		dAbility.Text = ability and ("UP%d: %s"):format(abilityLevel, Config.DescribeAbility(ability)) or ""
-
-		local slot = loadoutSlotOf(u.Id)
-		local sameType = not slot and sameTypeSlot(u) -- another copy of this unit is equipped
-		if pickingSlotFor == u.Id then
-			dState.Text = "PICK A LOADOUT SLOT ABOVE"
-			dState.TextColor3 = GOLD
-		elseif slot then
-			dState.Text = "EQUIPPED IN SLOT " .. slot
-			dState.TextColor3 = GREEN
-		elseif sameType then
-			dState.Text = "SAME UNIT IN SLOT " .. sameType
-			dState.TextColor3 = GOLD
-		else
-			dState.Text = "NOT EQUIPPED"
-			dState.TextColor3 = TEXT_DIM
-		end
-		equipButton.Text = slot and "UNEQUIP" or (sameType and ("SWAP (SLOT %d)"):format(sameType))
-			or (pickingSlotFor == u.Id and "CANCEL" or "EQUIP")
-		setButtonColor(equipButton, slot and RED_BTN or GREEN_BTN)
-
-		local essence = profile.Items.WispEssence or 0
-		local canFeed = essence > 0 and u.Level < maxLevel
-		setButtonColor(feed1Button, canFeed and BTN or GREY_BTN)
-		setButtonColor(feed10Button, canFeed and BTN or GREY_BTN)
-		dEssence.Text = ("ESSENCE x%s  (+%d XP EACH)"):format(fmt(essence), Config.Leveling.XpPerEssence)
-
-		lockButton.Text = u.Locked and "UNLOCK" or "LOCK"
-		local sellable = not u.Locked and not slot and not Config.Units[name].Unobtainable
-		if os.clock() < sellConfirmUntil and sellable then
-			sellButtonInv.Text = "CONFIRM?"
-		else
-			sellButtonInv.Text = ("SELL +%dG"):format(rarity.SellGold)
-		end
-		setButtonColor(sellButtonInv, sellable and RED_BTN or GREY_BTN)
-	end
-
-	local function refreshMaterials()
-		clearGui(materialsScroll)
-		for i, key in ipairs(Config.MaterialOrder) do
-			local mat = Config.Materials[key]
-			local count = profile and profile.Items[key] or 0
-			local row = make("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = PANEL_LIGHT, BorderSizePixel = 0 }, materialsScroll)
-			make("UIStroke", { Color = PANEL_EDGE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, row)
-			local icon = make("Frame", { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = mat.Color, BorderSizePixel = 0 }, row)
-			make("UIStroke", { Color = PANEL_EDGE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, icon)
-			make("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(12, 6), BackgroundColor3 = mat.Color:Lerp(WHITE, 0.5), BorderSizePixel = 0 }, icon)
-			label(row, { Position = UDim2.fromOffset(66, 6), Size = UDim2.new(1, -200, 0, 28), Text = string.upper(mat.Name), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left })
-			label(row, { Position = UDim2.fromOffset(66, 34), Size = UDim2.new(1, -200, 0, 22), Text = mat.Desc, TextSize = 14, TextColor3 = TEXT_DIM, TextXAlignment = Enum.TextXAlignment.Left })
-			label(row, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(120, 36), Text = "x" .. fmt(count), TextSize = 28, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right })
-		end
-	end
-
-	refreshInventory = function()
-		unitsView.Visible = inventoryTab == "Units"
-		materialsView.Visible = inventoryTab == "Materials"
-		setButtonColor(unitsTab, inventoryTab == "Units" and GREEN_BTN or BTN)
-		setButtonColor(materialsTab, inventoryTab == "Materials" and GREEN_BTN or BTN)
-		gemsLabel.Text = "GEMS: " .. fmt(profile and profile.Gems or 0)
-		goldLabel.Text = "GOLD: " .. fmt(profile and profile.Gold or 0)
-		if selectedInvUid and not (profile and profile.Units[selectedInvUid]) then
-			selectedInvUid, pickingSlotFor = nil, nil -- sold
-		end
-		refreshLoadoutStrip()
-		refreshUnitGrid()
-		refreshDetail()
-		refreshMaterials()
-	end
-
-	-- ===== actions =====
-	for slot, s in pairs(slotButtons) do
-		s.Button.MouseButton1Click:Connect(function()
-			if pickingSlotFor then
-				local uid = pickingSlotFor
-				pickingSlotFor = nil
-				if invCall(Remote.EquipUnit, uid, slot) then invNotify("Equipped in slot " .. slot, GREEN) end
-				refreshInventory()
-			else
-				local u = slotUnit(slot)
-				if u then
-					selectedInvUid = u.Id
-					refreshInventory()
-				end
-			end
-		end)
-	end
-
-	equipButton.MouseButton1Click:Connect(function()
-		local u = profile and selectedInvUid and profile.Units[selectedInvUid]
-		if not u then return end
-		local slot = loadoutSlotOf(u.Id)
-		local sameType = sameTypeSlot(u)
-		if slot then
-			if invCall(Remote.EquipUnit, "", slot) then invNotify("Removed from slot " .. slot) end
-		elseif sameType then
-			-- only one copy of each unit in the loadout: this copy replaces the other one
-			if invCall(Remote.EquipUnit, u.Id, sameType) then invNotify(("Swapped into slot %d"):format(sameType), GREEN) end
-		elseif pickingSlotFor == u.Id then
-			pickingSlotFor = nil
-			invNotify("")
-		elseif table.find(profile.Loadout, "") then
-			if invCall(Remote.EquipUnit, u.Id, nil) then invNotify(Config.DisplayName(u.Name) .. " equipped", GREEN) end
-		else
-			pickingSlotFor = u.Id
-			invNotify("Loadout full: click the slot to replace", GOLD)
-		end
-		refreshInventory()
-	end)
-
-	local function feed(amount)
-		local u = profile and selectedInvUid and profile.Units[selectedInvUid]
-		if not u then return end
-		local ok, used, gained = invCall(Remote.FeedUnit, u.Id, amount)
-		if ok then
-			invNotify(("Fed %d Wisp Essence%s"):format(used, (gained or 0) > 0 and ("  -  LEVEL UP! (+" .. gained .. ")") or ""), GREEN)
-		end
-	end
-	feed1Button.MouseButton1Click:Connect(function() feed(1) end)
-	feed10Button.MouseButton1Click:Connect(function() feed(10) end)
-
-	lockButton.MouseButton1Click:Connect(function()
-		local u = profile and selectedInvUid and profile.Units[selectedInvUid]
-		if u then invCall(Remote.LockUnit, u.Id, not u.Locked) end
-	end)
-
-	-- selling needs a second click within 3 seconds
-	sellButtonInv.MouseButton1Click:Connect(function()
-		local u = profile and selectedInvUid and profile.Units[selectedInvUid]
-		if not u then return end
-		if u.Locked or loadoutSlotOf(u.Id) then
-			invNotify(u.Locked and "Unlock this unit first" or "Unequip this unit first", RED)
-			return
-		end
-		if os.clock() < sellConfirmUntil then
-			sellConfirmUntil = 0
-			local ok, gold = invCall(Remote.SellUnits, { u.Id })
-			if ok then invNotify(("Sold %s for %d Gold"):format(Config.DisplayName(u.Name), gold), Config.GoldColor) end
-		else
-			sellConfirmUntil = os.clock() + 3
-			refreshDetail()
-			task.delay(3.05, function()
-				if inventoryDim.Visible then refreshDetail() end
-			end)
-		end
-	end)
-
-	sortButton.MouseButton1Click:Connect(function()
-		local i = table.find(SORT_MODES, sortMode) or 1
-		sortMode = SORT_MODES[i % #SORT_MODES + 1]
-		refreshInventory()
-	end)
-	filterButton.MouseButton1Click:Connect(function()
-		local modes = { "All" }
-		for _, r in ipairs(Config.RarityOrder) do table.insert(modes, r) end
-		local i = table.find(modes, filterMode) or 1
-		filterMode = modes[i % #modes + 1]
-		refreshInventory()
-	end)
-
-	local function openInventory()
-		invNotify("")
-		pickingSlotFor = nil
-		inventoryDim.Visible = true
-		fitInventory()
-		refreshInventory()
-	end
-	local function closeInventory()
-		inventoryDim.Visible = false
-		pickingSlotFor = nil
-	end
-	inventoryButton.MouseButton1Click:Connect(openInventory)
-	inventoryClose.MouseButton1Click:Connect(closeInventory)
-	unitsTab.MouseButton1Click:Connect(function() inventoryTab = "Units"; refreshInventory() end)
-	materialsTab.MouseButton1Click:Connect(function() inventoryTab = "Materials"; refreshInventory() end)
-
-
-	return inventoryDim, refreshInventory, closeInventory
-end
-local inventoryDim, refreshInventory, closeInventory = buildInventory()
 
 -- PLAY: mode > map > stage > lobby (PlayMenu module next to this script)
--- UI helpers shared with the menu modules next to this script (BannerMenu, PlayMenu, DailyMenu, ShopMenu,
--- TraitMenu, ArtifactMenu)
-local uiKit = {
+-- UI helpers shared with the menu modules next to this script (InventoryMenu, BannerMenu, PlayMenu, DailyMenu,
+-- ShopMenu, TraitMenu, ArtifactMenu, CodesMenu, QuestMenu, IndexMenu): everything in UIKit (make, label, pixelButton, header, tabs...,
+-- colors = UITheme.colors, theme = UITheme) plus the game's own objects
+local uiKit = setmetatable({
 	Config = Config, Remote = Remote, player = player, popupGui = popupGui, PixelArt = PixelArt,
-	make = make, label = label, pixelButton = pixelButton, pixelPanel = pixelPanel,
-	setButtonColor = setButtonColor, fmt = fmt,
-	colors = {
-		PANEL = PANEL, PANEL_LIGHT = PANEL_LIGHT, PANEL_EDGE = PANEL_EDGE, GOLD = GOLD, RED = RED, GREEN = GREEN,
-		WHITE = WHITE, BLACK = BLACK, TEXT_DIM = TEXT_DIM, BTN = BTN, GREY_BTN = GREY_BTN,
-		GREEN_BTN = GREEN_BTN, GREEN_EDGE = GREEN_EDGE, RED_BTN = RED_BTN, RED_EDGE = RED_EDGE, rgb = rgb,
-	},
-}
+}, { __index = UIKit })
+-- INVENTORY: loadout, units, materials (InventoryMenu module next to this script, #77)
+waitingFor = "the InventoryMenu module"
+local inventoryMenu = require(script.Parent:WaitForChild("InventoryMenu")).init(uiKit, makePortrait)
+inventoryButton.MouseButton1Click:Connect(inventoryMenu.open)
+
 waitingFor = "the BannerMenu module"
 local bannerMenu = require(script.Parent:WaitForChild("BannerMenu")).init(uiKit) -- the SUMMON screen
 summonMenuButton.MouseButton1Click:Connect(function()
@@ -2117,39 +1511,37 @@ local menus = {
 }
 menus.Shop.setSummonOpener(function(bannerId) bannerMenu.open(bannerId) end)
 do
-	local MenuKit = require(script.Parent:WaitForChild("MenuKit"))
 	local root = menu:FindFirstChild("Scaled") -- the main menu's scaled layer (see scaledRoot)
-	-- each button: a colour strip, a pixel icon and its name: { text, menus key, icon, colour }
+	-- each button (one style for both columns): its pixel icon in a slot, then its name: { text, menus key, icon }
 	local entries = {
-		{ "DAILY", "Daily", "Calendar", rgb(232, 96, 96) },
-		{ "SHOP", "Shop", "Bag", GOLD },
-		{ "TRAIT ROLL", "Traits", "Dice", rgb(120, 200, 255) },
-		{ "ARTIFACTS", "Artifacts", "Ring", rgb(180, 110, 255) },
-		{ "CODES", "Codes", "Ticket", rgb(120, 232, 150) },
-		{ "QUESTS", "Quests", "Scroll", rgb(240, 222, 176), right = 1 }, -- right = its place in the right column
-		{ "INDEX", "Index", "Book", rgb(80, 170, 220), right = 2 },
+		{ "DAILY", "Daily", "Calendar" },
+		{ "SHOP", "Shop", "Bag" },
+		{ "TRAIT ROLL", "Traits", "Dice" },
+		{ "ARTIFACTS", "Artifacts", "Ring" },
+		{ "CODES", "Codes", "Ticket" },
+		{ "QUESTS", "Quests", "Scroll", right = 1 }, -- right = its place in the right column
+		{ "INDEX", "Index", "Book", right = 2 },
 	}
 	menuFx.badges = {} -- [menus key] = the "!" shown while that screen has something to claim
 	for i, entry in ipairs(entries) do
-		local b = pixelButton(root, "", UDim2.fromOffset(250, 54), entry.right and UDim2.new(1, -149, 0.28, (entry.right - 1) * 62) or UDim2.new(0, 149, 0.28, (i - 1) * 62), 22)
-		make("Frame", { Position = UDim2.fromOffset(3, 7), Size = UDim2.new(0, 6, 1, -14), BackgroundColor3 = entry[4], BorderSizePixel = 0 }, b)
+		local b = pixelButton(root, "", UDim2.fromOffset(250, 54), entry.right and UDim2.new(1, -149, 0.28, (entry.right - 1) * 62) or UDim2.new(0, 149, 0.28, (i - 1) * 62), 22, "neutral")
+		local iconSlot = UIKit.slot(b, { Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(40, 40) })
 		local icon = MenuKit.icon(entry[3], 4)
-		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, 18, 0.5, 0)
-		icon.Parent = b
-		local text = label(b, {
-			Position = UDim2.fromOffset(62, 14), Size = UDim2.new(1, -72, 1, -28), Text = entry[1], TextScaled = true,
-			TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left,
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		icon.Parent = iconSlot
+		label(b, {
+			Position = UDim2.fromOffset(58, 10), Size = UDim2.new(1, -68, 1, -24), Text = entry[1], TextSize = 22,
+			TextColor3 = UITheme.roles.neutral.Text, TextXAlignment = Enum.TextXAlignment.Left,
 		})
-		make("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 10 }, text)
 		b.MouseButton1Click:Connect(function() menus[entry[2]].open() end)
 		if menus[entry[2]].isClaimable then
 			-- a bobbing "!" while something can be claimed (menuFx.refreshBadges shows / hides it)
 			local badge = make("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(26, 26),
-				BackgroundColor3 = RED_BTN, BorderSizePixel = 0, Visible = false, ZIndex = 3,
+				BackgroundColor3 = UITheme.roles.danger.Base, BorderSizePixel = 0, Visible = false, ZIndex = 3,
 			}, b)
-			make("UIStroke", { Color = WHITE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, badge)
+			UIKit.steppedOutline(badge, 2, WHITE)
 			label(badge, { Size = UDim2.fromScale(1, 1), Text = "!", TextSize = 20, ZIndex = 3 })
 			TweenService:Create(badge, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
 				Position = UDim2.new(1, -4, 0, -2),
@@ -2168,19 +1560,31 @@ do
 		end
 	end)
 
-	-- Gems and Gold chips (top-right)
-	local _, gemsText = MenuKit.chip(uiKit, menuCurrency, "Gem", UDim2.fromOffset(0, 0), UDim2.fromOffset(156, 36), 3, 22, rgb(120, 220, 255))
-	local _, goldText = MenuKit.chip(uiKit, menuCurrency, "Gold", UDim2.fromOffset(168, 0), UDim2.fromOffset(156, 36), 3, 22, Config.GoldColor)
+	-- Gems and Gold bars (top-right); + opens the SHOP on that currency's tab
+	local _, gemsText = UIKit.currencyBar(menuCurrency, "Gem", UDim2.fromOffset(0, 0), UDim2.fromOffset(180, 40), C.GEMS,
+		function() menus.Shop.open("Gems") end)
+	local _, goldText = UIKit.currencyBar(menuCurrency, "Gold", UDim2.fromOffset(192, 0), UDim2.fromOffset(180, 40), Config.GoldColor,
+		function() menus.Shop.open("Gold") end)
 	function menuFx.setCurrency(p)
 		gemsText.Text = fmt(p.Gems or 0)
 		goldText.Text = fmt(p.Gold or 0)
 	end
-	-- VIP gamepass: a gold tag under the currencies
-	local vipTag = label(menuCurrency, {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, 6), Size = UDim2.fromOffset(120, 22),
-		Text = "VIP", TextSize = 20, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right,
+	-- VIP gamepass: a dark tag with a yellow outline, a crown and gold text, under the currencies
+	local vipTag = make("Frame", {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, 10), Size = UDim2.fromOffset(96, 30),
+		BackgroundColor3 = PANEL_EDGE, BorderSizePixel = 0,
 		Visible = player:GetAttribute("Pass_VIP") == true,
-	})
+	}, menuCurrency)
+	UIKit.steppedOutline(vipTag, 3, UITheme.roles.primary.Base)
+	do
+		local crown = MenuKit.icon("Crown", 3)
+		crown.AnchorPoint = Vector2.new(0, 0.5)
+		crown.Position = UDim2.new(0, 8, 0.5, 0)
+		crown.Parent = vipTag
+		label(vipTag, {
+			Position = UDim2.fromOffset(38, 2), Size = UDim2.new(1, -44, 1, -4), Text = "VIP", TextSize = 22, TextColor3 = GOLD,
+		})
+	end
 	player:GetAttributeChangedSignal("Pass_VIP"):Connect(function()
 		vipTag.Visible = player:GetAttribute("Pass_VIP") == true
 	end)
@@ -2247,7 +1651,7 @@ local function applyProfile(p)
 		if not menus.Daily.isOpen() then menus.Shop.offerStarter() end
 	end
 	rebuildShop()
-	if inventoryDim.Visible then refreshInventory() end
+	inventoryMenu.setProfile(p)
 end
 Remote.ProfileUpdated.OnClientEvent:Connect(applyProfile)
 task.spawn(function()
@@ -2257,21 +1661,33 @@ end)
 
 Remote.StageRewards.OnClientEvent:Connect(function(rewards)
 	lastRewards = rewards
-	if overlay.Visible then rewardsLabel.Text = rewardsText(rewards) end
+	if overlay.Visible then showRewards(rewards) end
 end)
 
 -- Match place: there is no main menu. Until the stage starts, show a waiting screen.
 local function buildWaitingScreen()
 	local gui = make("ScreenGui", { Name = "TDWaitingGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 3, Enabled = false }, playerGui)
-	local back = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(20, 22, 34), BorderSizePixel = 0 }, gui)
-	label(back, {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(700, 60),
-		Text = "GETTING READY...", TextSize = 40, TextColor3 = GOLD,
-	})
-	label(back, {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(700, 30),
+	local back = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.SLOT, BorderSizePixel = 0 }, gui)
+	local root = scaledRoot(back)
+	local panel = pixelPanel(root, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 240) })
+	UIKit.header(panel, "GETTING READY", { y = 6 })
+	label(panel, {
+		Position = UDim2.fromOffset(24, 80), Size = UDim2.new(1, -48, 0, 30),
 		Text = "Waiting for the rest of your lobby", TextSize = 20, TextColor3 = TEXT_DIM,
 	})
+	-- the segments fill up and start again while we wait (there is no real progress to show)
+	local SEGMENTS = 14
+	local bar = UIKit.loadingBar(panel, UDim2.fromOffset(40, 140), UDim2.new(1, -80, 0, 40), SEGMENTS, GOLD)
+	task.spawn(function()
+		local lit = 0
+		while gui.Parent do
+			if gui.Enabled then
+				lit = lit % SEGMENTS + 1
+				bar.set(lit / SEGMENTS)
+			end
+			task.wait(0.15)
+		end
+	end)
 	return gui
 end
 local waitingGui = buildWaitingScreen()
@@ -2279,9 +1695,11 @@ local waitingGui = buildWaitingScreen()
 local function refreshState()
 	local state = currentState()
 	menuGui.Enabled = state == "Menu" and not IS_MATCH_PLACE
+	-- Roblox's chat window sits over the main menu's left column and takes its clicks: hide it there
+	pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, not menuGui.Enabled) end)
 	waitingGui.Enabled = state == "Menu" and IS_MATCH_PLACE
 	hudGui.Enabled = state ~= "Menu"
-	if state ~= "Menu" then closeInventory() end
+	if state ~= "Menu" then inventoryMenu.close() end
 	playMenu.onState(state)
 	if state ~= "Menu" then
 		bannerMenu.close()
@@ -2310,14 +1728,14 @@ end
 local function refreshHostButtons()
 	local host = isHost()
 	retryButton.Text = host and "RETRY" or "WAITING..."
-	setButtonColor(retryButton, host and GREEN_BTN or GREY_BTN)
+	setButtonColor(retryButton, host and "primary" or "disabled")
 	if IS_MATCH_PLACE then
 		menuButton.Text = "BACK TO LOBBY" -- anyone can leave once the stage is over
 	else
 		menuButton.Text = host and "MAIN MENU" or "HOST DECIDES"
 	end
 	startMatchButton.Text = host and "START MATCH" or "HOST STARTS"
-	setButtonColor(startMatchButton, host and GREEN_BTN or GREY_BTN)
+	setButtonColor(startMatchButton, host and "primary" or "disabled")
 end
 workspace:GetAttributeChangedSignal("HostId"):Connect(function()
 	refreshHostButtons()
@@ -2347,9 +1765,6 @@ speedButton.MouseButton1Click:Connect(function()
 	end
 	Remote.SetSpeed:FireServer(nextSpeed)
 end)
-autoSkipButton.MouseButton1Click:Connect(function()
-	Remote.SetAutoSkip:FireServer(not player:GetAttribute("VoteAutoSkip"))
-end)
 skipWaveButton.MouseButton1Click:Connect(function()
 	Remote.SkipWave:FireServer()
 end)
@@ -2363,7 +1778,7 @@ end)
 local function setPlaceReady(ready)
 	if placeBar.Ready == ready then return end
 	placeBar.Ready = ready
-	setButtonColor(placeBar.Place, ready and GREEN_BTN or GREY_BTN)
+	setButtonColor(placeBar.Place, ready and "confirm" or "disabled")
 end
 RunService.RenderStepped:Connect(function()
 	if not selectedUnit then return end

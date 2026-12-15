@@ -12,7 +12,7 @@ function ArtifactMenu.init(ui)
 	local make, label, pixelButton, setButtonColor = ui.make, ui.label, ui.pixelButton, ui.setButtonColor
 	local C = ui.colors
 	local A = Config.Artifacts
-	local screen = MenuKit.screen(ui, "ARTIFACTS", 820, 560, { icon = "Ring", accent = C.rgb(180, 110, 255) })
+	local screen = MenuKit.screen(ui, "ARTIFACTS", 820, 560, { icon = "Ring" })
 	local profile = nil
 	local selectedId = nil
 	local confirmUntil = 0 -- SCRAP: a second press before this time scraps the artifact
@@ -31,7 +31,7 @@ function ArtifactMenu.init(ui)
 
 	local function scrollList(position, size)
 		local s = make("ScrollingFrame", {
-			Position = position, Size = size, BackgroundColor3 = C.rgb(20, 24, 40), BorderSizePixel = 0,
+			Position = position, Size = size, BackgroundColor3 = C.LIST_BACK, BorderSizePixel = 0,
 			ScrollBarThickness = 8, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
 		}, screen.content)
 		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, s)
@@ -45,8 +45,8 @@ function ArtifactMenu.init(ui)
 	local info = label(screen.content, { Position = UDim2.fromOffset(356, 0), Size = UDim2.fromOffset(424, 26), TextScaled = true, Text = "SELECT AN ARTIFACT", TextColor3 = C.TEXT_DIM })
 	make("UITextSizeConstraint", { MaxTextSize = 20 }, info)
 	local wornLabel = label(screen.content, { Position = UDim2.fromOffset(356, 28), Size = UDim2.fromOffset(424, 20), TextSize = 15, TextColor3 = C.TEXT_DIM, Text = "" })
-	local unequipButton = pixelButton(screen.content, "TAKE OFF", UDim2.fromOffset(200, 40), UDim2.new(0, 460, 0, 74), 17)
-	local scrapButton = pixelButton(screen.content, "SCRAP", UDim2.fromOffset(200, 40), UDim2.new(0, 676, 0, 74), 17, C.RED_BTN, C.RED_EDGE, C.WHITE)
+	local unequipButton = pixelButton(screen.content, "TAKE OFF", UDim2.fromOffset(200, 44), UDim2.new(0, 460, 0, 74), 17, "nav")
+	local scrapButton = pixelButton(screen.content, "SCRAP", UDim2.fromOffset(200, 44), UDim2.new(0, 676, 0, 74), 17, "danger")
 	local unitTitle = label(screen.content, { Position = UDim2.fromOffset(356, 102), Size = UDim2.fromOffset(424, 20), TextSize = 15, TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left, Text = "PUT IT ON A UNIT", Visible = false })
 	local unitList = scrollList(UDim2.fromOffset(356, 126), UDim2.fromOffset(424, 314))
 
@@ -102,12 +102,16 @@ function ArtifactMenu.init(ui)
 			local color = A.Rarities[a.Rarity].Color
 			local row = make("TextButton", {
 				LayoutOrder = i, Size = UDim2.new(1, 0, 0, 44), Text = "", AutoButtonColor = false,
-				BackgroundColor3 = a.Id == selectedId and C.rgb(70, 84, 128) or C.PANEL_LIGHT, BorderSizePixel = 0,
+				BackgroundColor3 = a.Id == selectedId and C.CARD_SELECTED or C.CARD, BorderSizePixel = 0,
 			}, bag)
 			make("UIStroke", { Color = a.Id == selectedId and C.WHITE or color, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, row)
+			-- the artifact's icon in a slot at the left end
+			local iconSlot = ui.slot(row, { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(32, 32) })
+			iconSlot:FindFirstChildOfClass("UIStroke").Color = color
 			local icon = MenuKit.icon(STAT_ICONS[a.Stat] or "Ring", 3, color)
-			icon.Position = UDim2.fromOffset(10, 10)
-			icon.Parent = row
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.fromScale(0.5, 0.5)
+			icon.Parent = iconSlot
 			label(row, { Position = UDim2.fromOffset(44, 2), Size = UDim2.new(1, -50, 0, 22), Text = statText(a), TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = color })
 			local wearer = wearerOf(a.Id)
 			label(row, { Position = UDim2.fromOffset(44, 22), Size = UDim2.new(1, -50, 0, 18), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.TEXT_DIM,
@@ -131,9 +135,9 @@ function ArtifactMenu.init(ui)
 		info.Text, info.TextColor3 = statText(artifact), A.Rarities[artifact.Rarity].Color
 		local wearer = wearerOf(artifact.Id)
 		wornLabel.Text = wearer and ("WORN BY %s LV%d"):format(Config.DisplayName(wearer.Name), wearer.Level) or "NOT WORN"
-		setButtonColor(unequipButton, wearer and C.BTN or C.GREY_BTN)
+		setButtonColor(unequipButton, wearer and "nav" or "disabled")
 		if os.clock() > confirmUntil then scrapButton.Text = ("SCRAP  +%dG"):format(A.Rarities[artifact.Rarity].ScrapGold) end
-		setButtonColor(scrapButton, wearer and C.GREY_BTN or C.RED_BTN)
+		setButtonColor(scrapButton, wearer and "disabled" or "danger")
 
 		-- units, best first: EQUIP puts this artifact on that copy (replacing what it wore)
 		local units = {}
@@ -147,14 +151,14 @@ function ArtifactMenu.init(ui)
 			return x.Id < y.Id
 		end)
 		for i, u in ipairs(units) do
-			local row = make("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = C.PANEL_LIGHT, BorderSizePixel = 0 }, unitList)
+			local row = make("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = C.CARD, BorderSizePixel = 0 }, unitList)
 			MenuKit.sprite(ui, row, u.Name, UDim2.fromOffset(24, 20), { height = 32 })
 			label(row, { Position = UDim2.fromOffset(48, 0), Size = UDim2.new(1, -168, 0, 22), Text = ("%s  LV%d"):format(Config.DisplayName(u.Name), u.Level), TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Config.RarityOf(u.Name).Color })
 			local current = u.Artifact and profile.Artifacts[u.Artifact]
 			label(row, { Position = UDim2.fromOffset(48, 20), Size = UDim2.new(1, -168, 0, 18), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.TEXT_DIM,
 				Text = current and ("WEARS " .. statText(current)) or "NO ARTIFACT" })
 			local isWearer = u.Artifact == artifact.Id
-			local b = pixelButton(row, isWearer and "WORN" or "EQUIP", UDim2.fromOffset(100, 30), UDim2.new(1, -58, 0.5, 0), 15, isWearer and C.GREY_BTN or C.GREEN_BTN, isWearer and nil or C.GREEN_EDGE, C.WHITE)
+			local b = pixelButton(row, isWearer and "WORN" or "EQUIP", UDim2.fromOffset(100, 36), UDim2.new(1, -58, 0.5, 0), 15, isWearer and "disabled" or "confirm")
 			if not isWearer then
 				b.MouseButton1Click:Connect(function()
 					if screen.call(Remote.EquipArtifact, artifact.Id, u.Id) then screen.say("Equipped on " .. Config.DisplayName(u.Name), C.GREEN) end

@@ -9,6 +9,7 @@
 -- Only visuals: the results come from the server before the animation starts.
 
 local TweenService = game:GetService("TweenService")
+local MenuKit = require(script.Parent:WaitForChild("MenuKit"))
 
 local SummonStage = {}
 
@@ -18,8 +19,7 @@ function SummonStage.new(ui, parent, callbacks)
 	local Config, PixelArt = ui.Config, ui.PixelArt
 	local make, label, pixelButton, setButtonColor = ui.make, ui.label, ui.pixelButton, ui.setButtonColor
 	local C = ui.colors
-	local GOLD_LINE = C.rgb(176, 128, 64)
-	local CARD_BG = C.rgb(36, 44, 64)
+	local CARD_BG = C.SLOT
 
 	local function tween(obj, seconds, props, style)
 		local t = TweenService:Create(obj, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
@@ -28,22 +28,20 @@ function SummonStage.new(ui, parent, callbacks)
 	end
 
 	-- ===== frame =====
-	local stage = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.rgb(14, 18, 28), BorderSizePixel = 0, Visible = false, ZIndex = 30, Active = true }, parent)
-	label(stage, { Position = UDim2.fromOffset(0, 12), Size = UDim2.new(1, 0, 0, 40), Text = "CHARACTER SUMMON", TextSize = 34 })
-	local subtitle = label(stage, { Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 0, 22), Text = "", TextSize = 16, TextColor3 = C.TEXT_DIM })
-	make("Frame", { Position = UDim2.fromOffset(30, 62), Size = UDim2.fromOffset(170, 3), BackgroundColor3 = GOLD_LINE, BorderSizePixel = 0 }, stage)
-	make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -30, 0, 62), Size = UDim2.fromOffset(170, 3), BackgroundColor3 = GOLD_LINE, BorderSizePixel = 0 }, stage)
+	local stage = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.PANEL, BorderSizePixel = 0, Visible = false, ZIndex = 30, Active = true }, parent)
+	ui.header(stage, "CHARACTER SUMMON", { y = 6, height = 46, icon = "Star" })
+	local subtitle = label(stage, { Position = UDim2.fromOffset(0, 56), Size = UDim2.new(1, 0, 0, 24), Text = "", TextSize = 16, TextColor3 = C.TEXT_DIM })
 	local area = make("Frame", {
 		Position = UDim2.fromOffset(20, 84), Size = UDim2.new(1, -40, 0, 390),
-		BackgroundColor3 = C.rgb(24, 30, 46), BorderSizePixel = 0, ClipsDescendants = true,
+		BackgroundColor3 = C.LIST_BACK, BorderSizePixel = 0, ClipsDescendants = true,
 	}, stage)
-	make("UIStroke", { Color = C.rgb(60, 72, 100), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, area)
+	make("UIStroke", { Color = C.SLOT_EDGE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, area)
 	local AREA_W, AREA_H = 760, 390
 
-	local skipButton = pixelButton(stage, "SKIP", UDim2.fromOffset(90, 30), UDim2.new(1, -70, 0, 100), 15)
-	local oneButton = pixelButton(stage, "X1 SUMMON", UDim2.fromOffset(220, 48), UDim2.new(0.5, -240, 1, -38), 20)
-	local tenButton = pixelButton(stage, "X10 SUMMON", UDim2.fromOffset(220, 48), UDim2.new(0.5, 0, 1, -38), 20)
-	local backButton = pixelButton(stage, "BACK", UDim2.fromOffset(180, 48), UDim2.new(0.5, 230, 1, -38), 20, C.RED_BTN, C.RED_EDGE, C.WHITE)
+	local skipButton = pixelButton(stage, "SKIP", UDim2.fromOffset(100, 44), UDim2.new(1, -74, 0, 110), 18, "nav")
+	local oneButton = pixelButton(stage, "X1 SUMMON", UDim2.fromOffset(220, 48), UDim2.new(0.5, -240, 1, -38), 20, "nav")
+	local tenButton = pixelButton(stage, "X10 SUMMON", UDim2.fromOffset(220, 48), UDim2.new(0.5, 0, 1, -38), 20, "special")
+	local backButton = pixelButton(stage, "BACK", UDim2.fromOffset(180, 48), UDim2.new(0.5, 230, 1, -38), 20, "nav")
 
 	local run = 0           -- changes every play; old animation steps stop themselves
 	local skip = false
@@ -51,12 +49,37 @@ function SummonStage.new(ui, parent, callbacks)
 	local lastCount = 1
 
 	local function setButtons()
-		local gold, idle = C.rgb(244, 196, 90), C.rgb(36, 46, 72)
-		setButtonColor(oneButton, animating and C.GREY_BTN or (lastCount == 1 and gold or idle))
-		setButtonColor(tenButton, animating and C.GREY_BTN or (lastCount == 10 and gold or idle))
-		oneButton.TextColor3 = C.WHITE
-		tenButton.TextColor3 = C.WHITE
+		setButtonColor(oneButton, animating and "disabled" or "nav")
+		setButtonColor(tenButton, animating and "disabled" or "special")
 		skipButton.Visible = animating
+	end
+
+	-- how many stars a rarity gets (Rare 1 ... Secret 5)
+	local function starCount(rarityName)
+		return math.clamp(table.find(Config.RarityOrder, rarityName) or 1, 1, 5)
+	end
+	-- a row of pixel stars centred on `center`
+	local function stars(container, rarityName, px, center)
+		local n = starCount(rarityName)
+		local w = 9 * px
+		local row = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = center, Size = UDim2.fromOffset(n * w + (n - 1) * px, 8 * px), BackgroundTransparency = 1 }, container)
+		for i = 1, n do
+			local s = MenuKit.icon("Star", px)
+			s.Position = UDim2.fromOffset((i - 1) * (w + px), 0)
+			s.Parent = row
+		end
+		return row
+	end
+	-- a small tag on a card's top edge: NEW (green) on the right, PITY (yellow) on the left
+	local function tag(container, text, role, right)
+		local style = ui.theme.roles[role]
+		local f = make("Frame", {
+			AnchorPoint = Vector2.new(right and 1 or 0, 0.5), Position = right and UDim2.new(1, -6, 0, 0) or UDim2.fromOffset(6, 0),
+			Size = UDim2.fromOffset(50, 20), BackgroundColor3 = style.Base, BorderSizePixel = 0, ZIndex = 4,
+		}, container)
+		ui.steppedOutline(f, 2, style.Edge)
+		label(f, { Size = UDim2.fromScale(1, 1), Text = text, TextSize = 13, TextColor3 = style.Text, TextStrokeTransparency = style.Stroke and 0 or 1, TextStrokeColor3 = style.Edge, ZIndex = 4 })
+		return f
 	end
 
 	local function clear()
@@ -76,7 +99,7 @@ function SummonStage.new(ui, parent, callbacks)
 	-- a character card: sprite, (name), rarity-coloured bar at the bottom
 	local function card(container, name, rarity, w, h, px, withName)
 		local f = make("Frame", { Size = UDim2.fromOffset(w, h), BackgroundColor3 = CARD_BG, BorderSizePixel = 0 }, container)
-		local stroke = make("UIStroke", { Color = C.rgb(70, 82, 110), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+		local stroke = make("UIStroke", { Color = C.SLOT_EDGE, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
 		sprite(f, name, px, UDim2.new(0.5, 0, 0, withName and h * 0.44 or h * 0.45))
 		if withName then
 			label(f, { Position = UDim2.new(0, 0, 1, -34), Size = UDim2.new(1, 0, 0, 24), Text = Config.DisplayName(name), TextSize = 16 })
@@ -234,27 +257,24 @@ function SummonStage.new(ui, parent, callbacks)
 		clear()
 		subtitle.Text = "SUMMON COMPLETE"
 		local rarity = Config.Rarities[result.Rarity]
-		local box = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(AREA_W / 2, AREA_H / 2), Size = UDim2.fromOffset(320, 330), BackgroundColor3 = C.rgb(16, 20, 32), BorderSizePixel = 0 }, area)
+		local box = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(AREA_W / 2, AREA_H / 2), Size = UDim2.fromOffset(320, 330), BackgroundColor3 = C.SLOT, BorderSizePixel = 0 }, area)
 		make("UIStroke", { Color = rarity.Color:Lerp(C.BLACK, 0.3), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, box)
 		make("Frame", { Position = UDim2.fromOffset(14, 14), Size = UDim2.new(1, -28, 0, 3), BackgroundColor3 = rarity.Color, BorderSizePixel = 0 }, box)
 		make("Frame", { Position = UDim2.new(0, 14, 1, -17), Size = UDim2.new(1, -28, 0, 3), BackgroundColor3 = rarity.Color, BorderSizePixel = 0 }, box)
 		label(box, { Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 28), Text = string.upper(result.Rarity), TextSize = 22, TextColor3 = rarity.Color })
+		stars(box, result.Rarity, 2, UDim2.fromOffset(160, 62))
 		-- slowly turning light rays behind the character
 		local rays = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(160, 165), Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1 }, box)
 		for i = 0, 7 do
-			make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(4, 110), Rotation = i * 45, BackgroundColor3 = C.rgb(70, 80, 110), BackgroundTransparency = 0.3, BorderSizePixel = 0 }, rays)
+			make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(4, 110), Rotation = i * 45, BackgroundColor3 = C.SLOT_EDGE, BackgroundTransparency = 0.3, BorderSizePixel = 0 }, rays)
 		end
 		TweenService:Create(rays, TweenInfo.new(12, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 }):Play()
 		local art = sprite(box, result.Unit, 8, UDim2.fromOffset(160, 168))
 		local pop = make("UIScale", { Scale = 0.4 }, art)
 		tween(pop, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
 		label(box, { Position = UDim2.new(0, 0, 1, -54), Size = UDim2.new(1, 0, 0, 28), Text = Config.DisplayName(result.Unit), TextSize = 22 })
-		if result.New then
-			label(box, { Position = UDim2.fromOffset(20, 50), Size = UDim2.fromOffset(60, 20), Text = "NEW!", TextSize = 16, TextColor3 = C.GREEN })
-		end
-		if result.Pity then
-			label(box, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 50), Size = UDim2.fromOffset(60, 20), Text = "PITY", TextSize = 16, TextColor3 = C.GOLD })
-		end
+		if result.New then tag(box, "NEW", "confirm", true) end
+		if result.Pity then tag(box, "PITY", "primary", false) end
 		sparkles(area, UDim2.fromOffset(AREA_W / 2, AREA_H / 2), rarity.Order >= 3 and 26 or 12, rarity.Color, 260)
 	end
 
@@ -270,11 +290,11 @@ function SummonStage.new(ui, parent, callbacks)
 			local col, row = (i - 1) % 5, (i - 1) // 5
 			local f = make("Frame", { Position = UDim2.fromOffset(x0 + col * (W + GAP), 18 + row * (H + 14)), Size = UDim2.fromOffset(W, H), BackgroundColor3 = CARD_BG, BorderSizePixel = 0 }, area)
 			make("UIStroke", { Color = rarity.Color, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
-			make("Frame", { Size = UDim2.new(1, 0, 0, 20), BackgroundColor3 = C.rgb(20, 26, 40), BorderSizePixel = 0 }, f)
-			label(f, { Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(80, 20), Text = rarity.Short or string.upper(r.Rarity), TextSize = 13, TextColor3 = rarity.Color, TextXAlignment = Enum.TextXAlignment.Left })
-			if r.New then
-				label(f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 0), Size = UDim2.fromOffset(40, 20), Text = "NEW", TextSize = 12, TextColor3 = C.GREEN, TextXAlignment = Enum.TextXAlignment.Right })
-			end
+			-- the rarity as stars in a dark strip along the top; NEW / PITY tags on the card's top edge
+			make("Frame", { Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = C.SLOT, BorderSizePixel = 0 }, f)
+			stars(f, r.Rarity, 2, UDim2.new(0.5, 0, 0, 13))
+			if r.New then tag(f, "NEW", "confirm", true) end
+			if r.Pity then tag(f, "PITY", "primary", false) end
 			sprite(f, r.Unit, 3, UDim2.new(0.5, 0, 0, 72))
 			label(f, { Position = UDim2.new(0, 0, 1, -26), Size = UDim2.new(1, 0, 0, 22), Text = Config.DisplayName(r.Unit), TextSize = 15 })
 			local pop = make("UIScale", { Scale = 0 }, f)

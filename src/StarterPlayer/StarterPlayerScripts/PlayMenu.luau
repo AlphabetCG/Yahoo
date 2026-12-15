@@ -5,6 +5,7 @@
 -- ClientMain passes its UI helpers in (ui table), so this module looks like the rest of the game.
 
 local Players = game:GetService("Players")
+local MenuKit = require(script.Parent:WaitForChild("MenuKit"))
 
 local PlayMenu = {}
 
@@ -44,9 +45,10 @@ function PlayMenu.init(ui)
 	end
 	dim:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
-	local title = label(panel, { Position = UDim2.fromOffset(0, 14), Size = UDim2.new(1, 0, 0, 40), TextSize = 32, TextColor3 = C.GOLD, Text = "" })
-	local backButton = pixelButton(panel, "< BACK", UDim2.fromOffset(110, 40), UDim2.new(0, 78, 0, 34), 18)
-	local closeButton = pixelButton(panel, "X", UDim2.fromOffset(40, 40), UDim2.new(1, -38, 0, 34), 20, C.RED_BTN, C.RED_EDGE, C.WHITE)
+	-- header bar with the screen's title; BACK always sits at its left end, X at its right end
+	local title = select(2, ui.header(panel, "", { y = 6 }))
+	local backButton = pixelButton(panel, "< BACK", UDim2.fromOffset(120, 44), UDim2.new(0, 72, 0, 32), 18, "nav")
+	local closeButton = pixelButton(panel, "X", UDim2.fromOffset(44, 44), UDim2.new(1, -34, 0, 32), 20, "danger")
 	local content = make("Frame", { Position = UDim2.fromOffset(24, 72), Size = UDim2.new(1, -48, 0, 440), BackgroundTransparency = 1 }, panel)
 	local message = label(panel, { Position = UDim2.new(0, 20, 1, -44), Size = UDim2.new(1, -40, 0, 34), TextScaled = true, TextWrapped = true, TextColor3 = C.TEXT_DIM, Text = "" })
 	make("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 10 }, message) -- long server messages shrink to fit
@@ -75,20 +77,28 @@ function PlayMenu.init(ui)
 		content:ClearAllChildren()
 	end
 
-	-- a big clickable card
+	-- a big clickable card: a stepped outline, a strip in the mode / map / difficulty colour on the left,
+	-- and a lock (Locked) or a tick (Cleared) in the top-right corner
 	local function card(parent, props)
 		local b = make("TextButton", {
 			Position = props.Position,
 			Size = props.Size,
-			BackgroundColor3 = props.Locked and C.rgb(36, 42, 62) or C.PANEL_LIGHT,
+			BackgroundColor3 = props.Locked and C.SLOT or C.PANEL_LIGHT,
 			BorderSizePixel = 0,
 			Text = "",
 			AutoButtonColor = false,
 		}, parent)
-		make("UIStroke", { Color = props.Color or C.PANEL_EDGE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+		ui.steppedOutline(b, 3, C.PANEL_EDGE)
 		make("Frame", { Size = UDim2.new(0, 8, 1, 0), BackgroundColor3 = props.Color or C.PANEL_EDGE, BorderSizePixel = 0 }, b)
+		local mark = (props.Locked and "Lock") or (props.Cleared and "Check") or nil
+		if mark then
+			local icon = MenuKit.icon(mark, 3)
+			icon.AnchorPoint = Vector2.new(1, 0)
+			icon.Position = UDim2.new(1, -10, 0, 10)
+			icon.Parent = b
+		end
 		label(b, {
-			Position = UDim2.fromOffset(22, 8), Size = UDim2.new(1, -30, 0, 30),
+			Position = UDim2.fromOffset(22, 8), Size = UDim2.new(1, mark and -70 or -30, 0, 30),
 			Text = props.Title, TextSize = props.TitleSize or 26, TextColor3 = props.Locked and C.TEXT_DIM or C.WHITE,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
@@ -217,6 +227,7 @@ function PlayMenu.init(ui)
 				Sub = table.concat(lines, "\n"),
 				Color = difficulty.Color,
 				Locked = locked,
+				Cleared = cleared and not locked,
 				OnClick = function()
 					if locked then
 						say("Clear " .. Config.Stages[Config.StageRequirement(stageId)].Name .. " first", C.RED)
@@ -235,8 +246,9 @@ function PlayMenu.init(ui)
 		label(parent, { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(120, 36), Text = "PRIVACY", TextSize = 18, TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left })
 		local names = { Public = "PUBLIC", Friends = "FRIENDS", Invite = "INVITE ONLY" }
 		for i, option in ipairs(Config.LobbyPrivacy) do
-			local b = pixelButton(parent, names[option], UDim2.fromOffset(160, 36), UDim2.fromOffset(200 + (i - 1) * 172, y + 18), 16)
-			setButtonColor(b, option == current and C.GREEN_BTN or (enabled and C.BTN or C.GREY_BTN))
+			-- tabs: the chosen one blue; the others grey when only the host may change it
+			local b = pixelButton(parent, names[option], UDim2.fromOffset(160, 40), UDim2.fromOffset(200 + (i - 1) * 172, y + 18), 16)
+			setButtonColor(b, option == current and "nav" or (enabled and "neutral" or "disabled"))
 			if enabled then b.MouseButton1Click:Connect(function() onPick(option) end) end
 		end
 	end
@@ -255,8 +267,8 @@ function PlayMenu.init(ui)
 			Text = privacy == "Public" and "Anyone can join, and matchmaking can fill your lobby."
 				or (privacy == "Friends" and "Only your friends can see and join your lobby." or "Only players you invite can join."),
 		})
-		local createButton = pixelButton(content, "CREATE LOBBY", UDim2.fromOffset(330, 60), UDim2.new(0.5, -175, 0, 140), 26, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
-		local matchButton = pixelButton(content, "MATCHMAKING", UDim2.fromOffset(330, 60), UDim2.new(0.5, 175, 0, 140), 26)
+		local createButton = pixelButton(content, "CREATE LOBBY", UDim2.fromOffset(330, 60), UDim2.new(0.5, -175, 0, 140), 26, "primary")
+		local matchButton = pixelButton(content, "MATCHMAKING", UDim2.fromOffset(330, 60), UDim2.new(0.5, 175, 0, 140), 26, "nav")
 		createButton.MouseButton1Click:Connect(function()
 			call(Remote.LobbyCreate, selStage, privacy)
 		end)
@@ -268,7 +280,7 @@ function PlayMenu.init(ui)
 		label(content, { Position = UDim2.fromOffset(0, 190), Size = UDim2.new(1, 0, 0, 26), Text = "OPEN LOBBIES", TextSize = 20, TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left })
 		local list = make("ScrollingFrame", {
 			Position = UDim2.fromOffset(0, 220), Size = UDim2.new(1, 0, 0, 210),
-			BackgroundColor3 = C.rgb(20, 24, 40), BorderSizePixel = 0, ScrollBarThickness = 6,
+			BackgroundColor3 = C.LIST_BACK, BorderSizePixel = 0, ScrollBarThickness = 6,
 			AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
 		}, content)
 		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
@@ -277,13 +289,13 @@ function PlayMenu.init(ui)
 		for i, room in ipairs(lobby.Rooms) do
 			if room.StageId == selStage then
 				any = true
-				local row = make("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = C.PANEL_LIGHT, BorderSizePixel = 0 }, list)
+				local row = ui.slot(list, { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 48) })
 				label(row, {
 					Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -150, 1, 0), TextSize = 17,
 					Text = ("%s's lobby   %d/%d   %s"):format(room.HostName, #room.Members, Config.MaxPartySize, string.upper(room.Privacy)),
 					TextXAlignment = Enum.TextXAlignment.Left,
 				})
-				local joinButton = pixelButton(row, "JOIN", UDim2.fromOffset(110, 34), UDim2.new(1, -62, 0.5, 0), 18, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
+				local joinButton = pixelButton(row, "JOIN", UDim2.fromOffset(110, 40), UDim2.new(1, -62, 0.5, 0), 18, "confirm")
 				joinButton.MouseButton1Click:Connect(function() call(Remote.LobbyJoin, room.Id) end)
 			end
 		end
@@ -306,24 +318,25 @@ function PlayMenu.init(ui)
 		label(content, { Position = UDim2.fromOffset(0, 92), Size = UDim2.fromOffset(340, 26), Text = ("PLAYERS  %d/%d"):format(#room.Members, Config.MaxPartySize), TextSize = 20, TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left })
 		for i = 1, Config.MaxPartySize do
 			local m = room.Members[i]
+			-- "P1  NAME": a tag in the player's colour (grey for an empty place), then the name
 			local row = make("Frame", {
-				Position = UDim2.fromOffset(0, 120 + (i - 1) * 46), Size = UDim2.fromOffset(340, 40),
-				BackgroundColor3 = (m and m.UserId == player.UserId) and C.PANEL_LIGHT or C.rgb(24, 28, 44), BorderSizePixel = 0,
+				Position = UDim2.fromOffset(0, 120 + (i - 1) * 48), Size = UDim2.fromOffset(340, 42),
+				BackgroundColor3 = (m and m.UserId == player.UserId) and C.PANEL_LIGHT or C.SLOT, BorderSizePixel = 0,
 			}, content)
-			if m and m.Color and Config.PlayerColors[m.Color] then
-				make("Frame", { Position = UDim2.fromOffset(6, 8), Size = UDim2.fromOffset(8, 24), BackgroundColor3 = Config.PlayerColors[m.Color], BorderSizePixel = 0 }, row)
-			end
+			local color = m and m.Color and Config.PlayerColors[m.Color] or C.GREY_BTN
+			local tag = make("Frame", { Size = UDim2.new(0, 40, 1, 0), BackgroundColor3 = color, BorderSizePixel = 0 }, row)
+			label(tag, { Size = UDim2.fromScale(1, 1), Text = "P" .. i, TextSize = 18 })
 			-- VIP gamepass owners get a gold [VIP] tag (Pass_VIP is a replicated player attribute)
 			local member = m and game:GetService("Players"):GetPlayerByUserId(m.UserId)
 			local vip = member ~= nil and member:GetAttribute("Pass_VIP") == true
 			label(row, {
-				Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -100, 1, 0), TextSize = 17,
+				Position = UDim2.fromOffset(50, 0), Size = UDim2.new(1, -130, 1, 0), TextSize = 17,
 				Text = m and ((vip and "[VIP] " or "") .. m.Name) or "- empty -", TextColor3 = m and (vip and C.GOLD or C.WHITE) or C.TEXT_DIM,
 				TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 			})
 			if m and isHost and m.UserId ~= player.UserId then
 				-- the host can remove anyone else from the lobby
-				local kickButton = pixelButton(row, "KICK", UDim2.fromOffset(72, 30), UDim2.new(1, -42, 0.5, 0), 15, C.RED_BTN, C.RED_EDGE, C.WHITE)
+				local kickButton = pixelButton(row, "KICK", UDim2.fromOffset(76, 36), UDim2.new(1, -44, 0.5, 0), 15, "danger")
 				kickButton.MouseButton1Click:Connect(function()
 					if call(Remote.LobbyKick, m.UserId) then say(m.Name .. " was removed from the lobby", C.GOLD) end
 				end)
@@ -340,7 +353,7 @@ function PlayMenu.init(ui)
 		label(content, { Position = UDim2.fromOffset(372, 92), Size = UDim2.fromOffset(360, 26), Text = "INVITE PLAYERS", TextSize = 20, TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left })
 		local list = make("ScrollingFrame", {
 			Position = UDim2.fromOffset(372, 120), Size = UDim2.fromOffset(360, 178),
-			BackgroundColor3 = C.rgb(20, 24, 40), BorderSizePixel = 0, ScrollBarThickness = 6,
+			BackgroundColor3 = C.LIST_BACK, BorderSizePixel = 0, ScrollBarThickness = 6,
 			AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
 		}, content)
 		make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
@@ -351,10 +364,10 @@ function PlayMenu.init(ui)
 		for i, other in ipairs(Players:GetPlayers()) do
 			if not inRoom[other.UserId] then
 				any = true
-				local row = make("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = C.PANEL_LIGHT, BorderSizePixel = 0 }, list)
+				local row = ui.slot(list, { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 44) })
 				label(row, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -120, 1, 0), Text = other.DisplayName, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd })
 				if isHost then
-					local inviteButton = pixelButton(row, "INVITE", UDim2.fromOffset(96, 30), UDim2.new(1, -54, 0.5, 0), 15)
+					local inviteButton = pixelButton(row, "INVITE", UDim2.fromOffset(96, 36), UDim2.new(1, -54, 0.5, 0), 15, "confirm")
 					inviteButton.MouseButton1Click:Connect(function()
 						if call(Remote.LobbyInvite, other.UserId) then say("Invite sent to " .. other.DisplayName, C.GREEN) end
 					end)
@@ -366,8 +379,8 @@ function PlayMenu.init(ui)
 		end
 
 		local startButton = pixelButton(content, isHost and "START" or "WAITING FOR HOST", UDim2.fromOffset(360, 60), UDim2.new(0, 552, 0, 350), isHost and 30 or 20,
-			isHost and C.GREEN_BTN or C.GREY_BTN, isHost and C.GREEN_EDGE or nil, C.WHITE)
-		local leaveButton = pixelButton(content, "LEAVE LOBBY", UDim2.fromOffset(200, 50), UDim2.new(0, 100, 0, 350), 20, C.RED_BTN, C.RED_EDGE, C.WHITE)
+			isHost and "primary" or "disabled")
+		local leaveButton = pixelButton(content, "LEAVE LOBBY", UDim2.fromOffset(200, 50), UDim2.new(0, 100, 0, 350), 20, "danger")
 		startButton.MouseButton1Click:Connect(function()
 			if isHost then call(Remote.LobbyStart) end
 		end)
@@ -404,13 +417,14 @@ function PlayMenu.init(ui)
 	local invitePanel = pixelPanel(ui.popupGui, {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 70),
-		Size = UDim2.fromOffset(460, 130),
+		Size = UDim2.fromOffset(480, 184),
 		Visible = false,
 		ZIndex = 5,
 	})
-	local inviteText = label(invitePanel, { Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -24, 0, 56), TextSize = 18, TextWrapped = true, Text = "" })
-	local inviteJoin = pixelButton(invitePanel, "JOIN", UDim2.fromOffset(180, 42), UDim2.new(0.5, -100, 1, -32), 20, C.GREEN_BTN, C.GREEN_EDGE, C.WHITE)
-	local inviteNo = pixelButton(invitePanel, "NO THANKS", UDim2.fromOffset(180, 42), UDim2.new(0.5, 100, 1, -32), 18)
+	ui.header(invitePanel, "INVITE", { y = 6, height = 40, textSize = 22, icon = "Ticket" })
+	local inviteText = label(invitePanel, { Position = UDim2.fromOffset(12, 54), Size = UDim2.new(1, -24, 0, 60), TextSize = 18, TextWrapped = true, Text = "" })
+	local inviteJoin = pixelButton(invitePanel, "JOIN", UDim2.fromOffset(180, 46), UDim2.new(0.5, -100, 1, -34), 20, "confirm")
+	local inviteNo = pixelButton(invitePanel, "NO THANKS", UDim2.fromOffset(180, 46), UDim2.new(0.5, 100, 1, -34), 18, "neutral")
 	local pendingInvite = nil
 	local inviteSerial = 0
 	inviteJoin.MouseButton1Click:Connect(function()
