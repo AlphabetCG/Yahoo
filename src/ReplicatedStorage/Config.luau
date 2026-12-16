@@ -79,8 +79,8 @@ Config.MapOrder = { "Meadow", "Grove", "Forest", "ForestNight", "Corruption", "C
 Config.Maps = {
 	Meadow = { Name = "Sunny Meadow", Waypoints = "Waypoints", Color = Color3.fromRGB(110, 190, 80) },
 	Grove = { Name = "Twilight Grove", Color = Color3.fromRGB(80, 150, 130), Ground = Color3.fromRGB(70, 140, 104) },
-	-- Episode 1 (#82). Maps with Image are painted maps (see "Painted maps" further down); the others
-	-- borrow Sunny Meadow's or Twilight Grove's path until their painting is in (#85).
+	-- Episode 1 (#82): painted maps (see "Painted maps" further down). Coordinates are in the painting's
+	-- pixels (assets/maps/<File>.png); check them in Studio with the /mapdebug chat command.
 	Forest = { Name = "Forest", Color = Color3.fromRGB(110, 200, 80), Ground = Color3.fromRGB(46, 132, 50),
 		Image = { File = "Forest", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
 		PathPx = { { 60, 248 }, { 484, 248 }, { 484, 424 }, { 210, 424 }, { 210, 792 }, { 723, 792 }, { 723, 250 },
@@ -95,11 +95,73 @@ Config.Maps = {
 		},
 		BoundsPx = { 40, 70, 1490, 950 }, -- the trees around the edges are outside
 	},
-	ForestNight = { Name = "Forest (Night)", Color = Color3.fromRGB(90, 190, 150), Ground = Color3.fromRGB(30, 72, 62) },
-	Corruption = { Name = "Corruption World", Color = Color3.fromRGB(140, 80, 200), Ground = Color3.fromRGB(96, 58, 138) },
-	Crimson = { Name = "Crimson World", Color = Color3.fromRGB(210, 50, 50), Ground = Color3.fromRGB(118, 30, 34) },
-	Dungeon = { Name = "Dungeon Entrance (Night)", Color = Color3.fromRGB(130, 145, 255), Ground = Color3.fromRGB(30, 52, 62) },
-	Underworld = { Name = "Underworld", Color = Color3.fromRGB(255, 120, 40), Ground = Color3.fromRGB(52, 36, 50) },
+	ForestNight = { Name = "Forest (Night)", Color = Color3.fromRGB(90, 190, 150), Ground = Color3.fromRGB(30, 72, 62),
+		Image = { File = "ForestNight", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		PathPx = { { 70, 812 }, { 411, 812 }, { 411, 183 }, { 740, 183 }, { 740, 536 }, { 554, 536 }, { 554, 827 }, { 1044, 827 }, { 1044, 314 }, { 1311, 314 }, { 1311, 602 }, { 1447, 602 } },
+		PathWidthPx = 28,
+		HillsPx = { { 620, 353, 59 }, { 260, 513, 59 }, { 1183, 464, 59 }, { 867, 673, 59 } },
+		BlockedPx = {
+			-- the two pine clumps in the middle and the tree stump
+			{ Circle = { 833, 304, 45 } },
+			{ Circle = { 837, 507, 40 } },
+			{ Circle = { 1280, 787, 48 } },
+			-- the pond
+			{ Rect = { 1227, 113, 1416, 213 } },
+		},
+		BoundsPx = { 60, 80, 1480, 887 },
+	},
+	Corruption = { Name = "Corruption World", Color = Color3.fromRGB(140, 80, 200), Ground = Color3.fromRGB(96, 58, 138),
+		Image = { File = "Corruption", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		PathPx = { { 87, 216 }, { 386, 216 }, { 386, 525 }, { 192, 525 }, { 192, 806 }, { 638, 806 }, { 638, 354 }, { 936, 354 }, { 936, 756 }, { 1236, 756 }, { 1236, 216 }, { 1443, 216 } },
+		PathWidthPx = 28,
+		HillsPx = { { 287, 373, 53 }, { 424, 693, 53 }, { 780, 527, 53 }, { 1347, 540, 53 } },
+		BlockedPx = {
+			-- the two chasms (the bridges are part of the path)
+			{ Line = { { 576, 73 }, { 540, 333 }, { 553, 600 }, { 527, 827 }, { 527, 993 } }, Width = 36 },
+			{ Line = { { 1187, 60 }, { 1147, 333 }, { 1133, 600 }, { 1127, 800 }, { 1127, 967 } }, Width = 36 },
+		},
+		BoundsPx = { 73, 113, 1480, 853 },
+	},
+	Crimson = { Name = "Crimson World", Color = Color3.fromRGB(210, 50, 50), Ground = Color3.fromRGB(118, 30, 34),
+		Image = { File = "Crimson", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		PathPx = { { 73, 784 }, { 354, 784 }, { 354, 289 }, { 637, 289 }, { 637, 606 }, { 843, 606 }, { 843, 163 }, { 1154, 163 }, { 1154, 470 }, { 1022, 470 }, { 1022, 830 }, { 1376, 830 }, { 1376, 413 }, { 1451, 407 } },
+		PathWidthPx = 30,
+		HillsPx = { { 233, 540, 61 }, { 504, 453, 61 }, { 1000, 320, 61 }, { 1227, 687, 61 } },
+		BlockedPx = {
+			-- the two blood pools
+			{ Rect = { 160, 109, 307, 180 } },
+			{ Rect = { 1173, 893, 1327, 967 } },
+		},
+		BoundsPx = { 107, 100, 1493, 887 },
+	},
+	Dungeon = { Name = "Dungeon Entrance (Night)", Color = Color3.fromRGB(130, 145, 255), Ground = Color3.fromRGB(30, 52, 62),
+		Image = { File = "Dungeon", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		PathPx = { { 53, 496 }, { 292, 496 }, { 292, 220 }, { 598, 220 }, { 598, 696 }, { 409, 696 }, { 409, 856 }, { 907, 856 }, { 907, 392 }, { 1209, 392 }, { 1209, 696 }, { 1426, 696 }, { 1426, 251 } },
+		PathWidthPx = 32,
+		HillsPx = { { 440, 387, 61 }, { 713, 751, 61 }, { 1060, 560, 61 }, { 1320, 387, 61 } },
+		BlockedPx = {
+			-- the broken pillars inside the walls
+			{ Circle = { 1277, 211, 24 } },
+			{ Circle = { 1363, 860, 24 } },
+			{ Circle = { 127, 813, 24 } },
+			{ Circle = { 167, 847, 24 } },
+		},
+		BoundsPx = { 93, 187, 1500, 880 },
+	},
+	Underworld = { Name = "Underworld", Color = Color3.fromRGB(255, 120, 40), Ground = Color3.fromRGB(52, 36, 50),
+		Image = { File = "Underworld", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		PathPx = { { 64, 227 }, { 337, 504 }, { 163, 794 }, { 488, 835 }, { 570, 843 }, { 732, 520 }, { 552, 262 }, { 922, 162 }, { 1124, 431 }, { 933, 711 }, { 1206, 860 }, { 1404, 580 }, { 1288, 348 }, { 1430, 237 } },
+		PathWidthPx = 29,
+		HillsPx = { { 133, 493, 69 }, { 467, 667, 69 }, { 771, 340, 69 }, { 1211, 573, 69 } },
+		BlockedPx = {
+			-- the two lava cracks (the bridges are part of the path)
+			{ Line = { { 260, 660 }, { 320, 747 }, { 360, 780 }, { 393, 853 }, { 400, 933 } }, Width = 36 },
+			{ Line = { { 1200, 113 }, { 1160, 200 }, { 1107, 267 }, { 1093, 347 }, { 1067, 413 }, { 1053, 467 }, { 1013, 533 }, { 993, 573 } }, Width = 36 },
+			-- the lava fall
+			{ Rect = { 107, 0, 207, 147 } },
+		},
+		BoundsPx = { 53, 127, 1480, 853 },
+	},
 }
 
 -- Difficulty multiplies enemy health / speed and the stage rewards
@@ -251,13 +313,6 @@ Config.Maps.Grove.Hills = {
 	{ X = 30, Z = -10, Radius = 6 },
 	{ X = 70, Z = 0, Radius = 6 },
 }
--- Episode 1 maps: borrowed paths until the painted maps are in (#85)
-for _, id in ipairs({ "Corruption", "Dungeon" }) do
-	Config.Maps[id].Path, Config.Maps[id].Hills = Config.Maps.Meadow.Path, Config.Maps.Meadow.Hills
-end
-for _, id in ipairs({ "ForestNight", "Crimson", "Underworld" }) do
-	Config.Maps[id].Path, Config.Maps[id].Hills = Config.Maps.Grove.Path, Config.Maps.Grove.Hills
-end
 
 -- ===== Painted maps (#84) =====
 -- A map with Image is a painting (uploaded in halves, see MapImages) instead of a map drawn in code.
