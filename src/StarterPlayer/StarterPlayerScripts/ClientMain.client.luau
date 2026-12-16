@@ -463,12 +463,6 @@ local prepTitle = label(prepPanel, {
 local startMatchButton = pixelButton(prepPanel, "START MATCH", UDim2.fromOffset(300, 56), UDim2.new(0.5, 0, 0, 80), 28, "primary")
 
 -- settings (gear) button
--- the rail left of the unit shop: a dark strip behind the gear / lock / hide / zoom buttons, so the map
--- (which stops at its left edge, see the insets below) is never hidden under them
-make("Frame", {
-	Name = "Rail", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -SHOP_W, 0, 0), Size = UDim2.new(0, 66, 1, 0),
-	BackgroundColor3 = PANEL_EDGE, BorderSizePixel = 0,
-}, hudGui)
 local gearButton = UIKit.iconButton(hudGui, "Gear", UDim2.fromOffset(48, 48), UDim2.new(1, -(SHOP_W + 36), 0, 36), "neutral", 3, GOLD)
 
 -- error messages: red text on a dark plate
@@ -640,24 +634,13 @@ local sellButton = pixelButton(upPanel, "SELL", UDim2.new(1, -28, 0, 50), UDim2.
 -- accident), then zoom buttons for touch screens (pinching zooms too; a mouse has its wheel)
 do
 	local function sideButton(row, icon)
-		local b = UIKit.iconButton(hudGui, icon, UDim2.fromOffset(48, 48), UDim2.new(1, -(SHOP_W + 36), 0, 36 + 58 * row), "neutral", 3, GOLD)
-		b.Name = "RailButton"
-		return b
+		return UIKit.iconButton(hudGui, icon, UDim2.fromOffset(48, 48), UDim2.new(1, -(SHOP_W + 36), 0, 36 + 58 * row), "neutral", 3, GOLD)
 	end
 	local locked = false
 	local lockButton = sideButton(1, "Unlock")
-	-- hide / show the unit shop (more map to see); the shop's Hidden attribute, applied with the insets below
-	local hideButton = sideButton(2, "Arrow")
-	hideButton.MouseButton1Click:Connect(function()
-		shop:SetAttribute("Hidden", not shop:GetAttribute("Hidden"))
-	end)
-	shop:GetAttributeChangedSignal("Hidden"):Connect(function()
-		local icon = hideButton:FindFirstChild("ButtonIcon")
-		if icon then icon.Rotation = shop:GetAttribute("Hidden") and 180 or 0 end -- points the way the shop will go
-	end)
 	local zoomButtons = {}
 	for i, step in ipairs({ 1, -1 }) do
-		local b = sideButton(2 + i, step > 0 and "Plus" or "Minus")
+		local b = sideButton(1 + i, step > 0 and "Plus" or "Minus")
 		b.Visible = UserInputService.TouchEnabled
 		b.MouseButton1Click:Connect(function() WorldView.zoom(step) end)
 		table.insert(zoomButtons, b)
@@ -716,45 +699,14 @@ do
 	refreshParty()
 end
 
--- Small screens: the whole HUD shrinks to fit (see scaledRoot), and the map keeps clear of the unit shop
--- and the rail next to it. A hidden shop slides out to the right; the rail moves to the screen's edge.
+-- Small screens: the whole HUD shrinks to fit (see scaledRoot), and the map keeps clear of it
 do
-	local RAIL_W = 66
-	local hudScale = 1
-	gearButton.Name = "RailButton"
-	-- the strip above the shop and the rail, under the Roblox top bar (the HUD starts below it), so no
-	-- bare corner shows there
-	local corner = make("Frame", {
-		Name = "ShopCorner", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
-		BackgroundColor3 = PANEL_EDGE, BorderSizePixel = 0, ZIndex = 20,
-	}, worldGui)
-	local root
-	local function applyRight()
-		if not root then return end
-		local hidden = shop:GetAttribute("Hidden") == true
-		local right = hidden and 0 or SHOP_W
-		shop.Visible = not hidden
-		for _, child in ipairs(root:GetChildren()) do
-			if child.Name == "Rail" then
-				child.Position = UDim2.new(1, -right, 0, 0)
-			elseif child.Name == "RailButton" then
-				child.Position = UDim2.new(1, -(right + 36), 0, child.Position.Y.Offset)
-			end
-		end
-		WorldView.setInsets((right + RAIL_W) * hudScale, 176 * hudScale, 156 * hudScale)
-		corner.Size = UDim2.fromOffset((right + RAIL_W) * hudScale, game:GetService("GuiService"):GetGuiInset().Y)
-	end
-	root = scaledRoot(hudGui, function(s)
-		hudScale = s
-		applyRight()
+	local root = scaledRoot(hudGui, function(s)
+		WorldView.setInsets(SHOP_W * s, 176 * s, 156 * s)
 	end)
 	for _, child in ipairs(hudGui:GetChildren()) do
 		if child ~= root then child.Parent = root end
 	end
-	shop:GetAttributeChangedSignal("Hidden"):Connect(applyRight)
-	hudGui:GetPropertyChangedSignal("Enabled"):Connect(function() corner.Visible = hudGui.Enabled end)
-	corner.Visible = hudGui.Enabled
-	applyRight()
 end
 
 local function statText(name, cur, nxt, fn)

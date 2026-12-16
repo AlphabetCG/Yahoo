@@ -33,10 +33,9 @@ local S = 4 -- screen pixels per art pixel
 -- the zoom steps S can take. The map starts at the biggest whole step that fits; the steps below 2
 -- let small screens (phones) zoom out to see the whole map
 local ZOOM_LEVELS = { 1, 1.5, 2, 3, 4, 5, 6, 7, 8 }
--- painted maps: the zoom steps as multiples of the zoom that just fills the screen with the painting
--- (zooming out stops at the first one, a little closer than that, so its edges are never seen and there
--- is room to pan around)
-local PAINTED_ZOOM = { 1.3, 1.6, 2, 2.5, 3 }
+-- painted maps: the zoom steps as multiples of the zoom that just fills the whole screen with the
+-- painting (zooming out stops there, so its edges are never seen)
+local PAINTED_ZOOM = { 1, 1.25, 1.5, 2, 2.5, 3 }
 local MAX_ZOOM_IN = 3 -- steps above the starting zoom
 local baseZoom = 3 -- index in ZOOM_LEVELS of the starting zoom (set by layout)
 local zoomDelta = 0
