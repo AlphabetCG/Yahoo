@@ -18,6 +18,7 @@
 --   boss              jumps to the round the boss appears on
 --   stage StageId     ends the running stage and starts that one (Match place), e.g. stage Story_Grove_1
 --   sim [n] [Banner]  simulates n summons (default 10,000) and prints the rarity distribution
+--   mapdebug          shows / hides the map's path, platforms and no-place areas over it
 --   economy           prints every player's stage income by source
 --   help              lists the commands
 
@@ -100,6 +101,10 @@ function Debug.init(PlayerData, hooks)
 		local list = Config.Banners[bannerId or ""] and { bannerId } or Config.BannerOrder
 		for _, id in ipairs(list) do Banners.simulate(id, n) end
 		return ("Simulated %d summons on %s (see the Output)"):format(n, table.concat(list, ", "))
+	end)
+	command("mapdebug", "mapdebug", function()
+		workspace:SetAttribute("MapDebug", not workspace:GetAttribute("MapDebug"))
+		return "Map overlay " .. (workspace:GetAttribute("MapDebug") and "ON" or "OFF")
 	end)
 	command("economy", "economy", function()
 		hooks.Economy()

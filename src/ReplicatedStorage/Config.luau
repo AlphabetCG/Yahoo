@@ -79,9 +79,22 @@ Config.MapOrder = { "Meadow", "Grove", "Forest", "ForestNight", "Corruption", "C
 Config.Maps = {
 	Meadow = { Name = "Sunny Meadow", Waypoints = "Waypoints", Color = Color3.fromRGB(110, 190, 80) },
 	Grove = { Name = "Twilight Grove", Color = Color3.fromRGB(80, 150, 130), Ground = Color3.fromRGB(70, 140, 104) },
-	-- Episode 1 (#82). Until their painted maps are in (#84, #85) they borrow Sunny Meadow's and
-	-- Twilight Grove's paths (set further down) and only get their own ground colour.
-	Forest = { Name = "Forest", Color = Color3.fromRGB(110, 200, 80), Ground = Color3.fromRGB(96, 178, 70) },
+	-- Episode 1 (#82). Maps with Image are painted maps (see "Painted maps" further down); the others
+	-- borrow Sunny Meadow's or Twilight Grove's path until their painting is in (#85).
+	Forest = { Name = "Forest", Color = Color3.fromRGB(110, 200, 80), Ground = Color3.fromRGB(46, 132, 50),
+		Image = { File = "Forest", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		PathPx = { { 60, 248 }, { 484, 248 }, { 484, 424 }, { 210, 424 }, { 210, 792 }, { 723, 792 }, { 723, 250 },
+			{ 1032, 250 }, { 1032, 640 }, { 1382, 640 }, { 1382, 194 }, { 1445, 194 } },
+		PathWidthPx = 28,
+		HillsPx = { { 345, 330, 55 }, { 880, 372, 55 }, { 490, 690, 55 }, { 1253, 525, 58 } },
+		BlockedPx = {
+			-- the river (the bridge is part of the path, so it is covered by the path rule)
+			{ Line = { { 1163, 0 }, { 1184, 64 }, { 1180, 128 }, { 1174, 192 }, { 1178, 256 }, { 1165, 320 }, { 1151, 384 },
+				{ 1131, 448 }, { 1125, 512 }, { 1118, 576 }, { 1124, 640 }, { 1127, 704 }, { 1106, 768 }, { 1127, 832 },
+				{ 1104, 896 }, { 1107, 960 }, { 1107, 1024 } }, Width = 48 },
+		},
+		BoundsPx = { 40, 70, 1490, 950 }, -- the trees around the edges are outside
+	},
 	ForestNight = { Name = "Forest (Night)", Color = Color3.fromRGB(90, 190, 150), Ground = Color3.fromRGB(30, 72, 62) },
 	Corruption = { Name = "Corruption World", Color = Color3.fromRGB(140, 80, 200), Ground = Color3.fromRGB(96, 58, 138) },
 	Crimson = { Name = "Crimson World", Color = Color3.fromRGB(210, 50, 50), Ground = Color3.fromRGB(118, 30, 34) },
@@ -239,12 +252,71 @@ Config.Maps.Grove.Hills = {
 	{ X = 70, Z = 0, Radius = 6 },
 }
 -- Episode 1 maps: borrowed paths until the painted maps are in (#85)
-for _, id in ipairs({ "Forest", "Corruption", "Dungeon" }) do
+for _, id in ipairs({ "Corruption", "Dungeon" }) do
 	Config.Maps[id].Path, Config.Maps[id].Hills = Config.Maps.Meadow.Path, Config.Maps.Meadow.Hills
 end
 for _, id in ipairs({ "ForestNight", "Crimson", "Underworld" }) do
 	Config.Maps[id].Path, Config.Maps[id].Hills = Config.Maps.Grove.Path, Config.Maps.Grove.Hills
 end
+
+-- ===== Painted maps (#84) =====
+-- A map with Image is a painting (uploaded in halves, see MapImages) instead of a map drawn in code.
+-- Everything on it is given in the painting's pixels (x right, y down, (0, 0) = top left):
+--   Image = { File, Size = { w, h }, StudsPerPx }  File = assets/maps/<File>.png; StudsPerPx = how big
+--     one painting pixel is in the world (0.15: a 1536 px painting is 230 studs wide)
+--   PathPx = { { x, y }, ... }   the path's corners, from the spawn to the base
+--   PathWidthPx                  how wide the painted path is (units can't stand on it)
+--   HillsPx = { { x, y, r } }    the round platforms (only units that hit air stand on them)
+--   BlockedPx                    where units can't be placed: { Line = { { x, y }... }, Width } (rivers,
+--                                cracks), { Circle = { x, y, r } } (pools), { Rect = { x0, y0, x1, y1 } } (walls)
+--   BoundsPx = { x0, y0, x1, y1 }  where units can be placed at all
+-- They are turned into studs (Path, Hills, Blocked, Bounds, PathWidth) right below.
+Config.DefaultBounds = Config.Bounds
+Config.DefaultPathWidth = Config.PathWidth
+Config.Blocked = {}
+
+-- Uploaded image ids of the painting halves (assets/maps/<File>_L.png, <File>_R.png: Roblox shrinks
+-- images bigger than 1024 px, so each painting is uploaded as 2 halves). "" = not uploaded yet: the map
+-- is drawn in code on the painting's path.
+Config.MapImages = {
+	Forest = { "", "" },
+}
+
+for _, map in pairs(Config.Maps) do
+	local img = map.Image
+	if img and map.PathPx then
+		local s, cx, cy = img.StudsPerPx, img.Size[1] / 2, img.Size[2] / 2
+		local function x(v) return (v - cx) * s end
+		local function z(v) return (v - cy) * s end
+		img.Ids = Config.MapImages[img.File] or { "", "" }
+		map.Path = {}
+		for _, p in ipairs(map.PathPx) do table.insert(map.Path, { x(p[1]), z(p[2]) }) end
+		map.Hills = {}
+		for _, h in ipairs(map.HillsPx or {}) do table.insert(map.Hills, { X = x(h[1]), Z = z(h[2]), Radius = h[3] * s }) end
+		map.Blocked = {}
+		for _, b in ipairs(map.BlockedPx or {}) do
+			if b.Line then
+				local points = {}
+				for _, p in ipairs(b.Line) do table.insert(points, Vector2.new(x(p[1]), z(p[2]))) end
+				table.insert(map.Blocked, { Line = points, Half = (b.Width or 20) * s / 2 })
+			elseif b.Circle then
+				table.insert(map.Blocked, { Circle = Vector2.new(x(b.Circle[1]), z(b.Circle[2])), R = b.Circle[3] * s })
+			elseif b.Rect then
+				table.insert(map.Blocked, { Rect = { MinX = x(b.Rect[1]), MinZ = z(b.Rect[2]), MaxX = x(b.Rect[3]), MaxZ = z(b.Rect[4]) } })
+			end
+		end
+		local bp = map.BoundsPx or { 0, 0, img.Size[1], img.Size[2] }
+		map.Bounds = { MinX = x(bp[1]), MinZ = z(bp[2]), MaxX = x(bp[3]), MaxZ = z(bp[4]) }
+		map.PathWidth = (map.PathWidthPx or 28) * s
+	end
+end
+
+-- Is the painted map's image uploaded? (both halves)
+function Config.MapHasImage(mapId)
+	local img = Config.Maps[mapId] and Config.Maps[mapId].Image
+	return img ~= nil and img.Ids[1] ~= "" and img.Ids[2] ~= ""
+end
+
 Config.CurrentMap = "Meadow"
 
 -- ===== Units (towers) =====
@@ -1269,6 +1341,9 @@ function Config.SetMap(mapId)
 	Config.CurrentMap = mapId
 	Config.Path = map.Path
 	Config.Hills = map.Hills or {}
+	Config.Blocked = map.Blocked or {}
+	Config.Bounds = map.Bounds or Config.DefaultBounds
+	Config.PathWidth = map.PathWidth or Config.DefaultPathWidth
 	cachedPath = nil
 	return true
 end
@@ -1304,6 +1379,27 @@ end
 
 -- Can unit `unitName` be placed at this spot? Returns true, or false + reason.
 -- (unitName = nil skips the hill rule.)
+-- Is this spot inside one of the map's no-place areas (Config.Blocked: river, chasm, pool, wall)?
+function Config.BlockedAt(pos)
+	local p = Vector2.new(pos.X, pos.Z)
+	for _, b in ipairs(Config.Blocked or {}) do
+		if b.Line then
+			for i = 1, #b.Line - 1 do
+				local a, c = b.Line[i], b.Line[i + 1]
+				local ab = c - a
+				local t = math.clamp((p - a):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+				if (a + ab * t - p).Magnitude <= b.Half then return true end
+			end
+		elseif b.Circle then
+			if (p - b.Circle).Magnitude <= b.R then return true end
+		elseif b.Rect then
+			local r = b.Rect
+			if p.X >= r.MinX and p.X <= r.MaxX and p.Y >= r.MinZ and p.Y <= r.MaxZ then return true end
+		end
+	end
+	return false
+end
+
 function Config.CanPlace(pos, towersFolder, unitName)
 	local b = Config.Bounds
 	if not (pos.X >= b.MinX and pos.X <= b.MaxX and pos.Z >= b.MinZ and pos.Z <= b.MaxZ) then
@@ -1311,6 +1407,9 @@ function Config.CanPlace(pos, towersFolder, unitName)
 	end
 	if Config.DistanceToPath(pos) < Config.PathWidth / 2 + 2.5 then
 		return false, "Too close to the path"
+	end
+	if Config.BlockedAt(pos) then
+		return false, "Units can't be placed there"
 	end
 	local unit = unitName and Config.Units[unitName]
 	if unit and not Config.CanHitAir(unitName) and Config.HillAt(pos) then

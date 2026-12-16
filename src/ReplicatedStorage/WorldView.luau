@@ -54,6 +54,7 @@ local ghost, selected
 -- the castle at the end of the path: where buildMap drew it (art pixels: x0, z0, x1, z1) and the
 -- base's health bar over it (always shown)
 local castle = nil
+local mapImages = {} -- the painting's ImageLabels (painted maps, Config.Maps[id].Image)
 
 local function track(conn)
 	table.insert(connections, conn)
@@ -81,6 +82,14 @@ end
 
 local mapHolder, entityHolder, mapScale, entityScale
 
+-- The current map's painting (Config.Maps[id].Image) and its size in art pixels, or nil
+local function paintedMap()
+	local map = Config.Maps[Config.CurrentMap]
+	local img = map and map.PathPx and map.Image
+	if not img then return nil end
+	return img, img.Size[1] * img.StudsPerPx / PXS, img.Size[2] * img.StudsPerPx / PXS
+end
+
 local function layout()
 	local size = rootFrame.AbsoluteSize
 	if size.X < 10 then return end
@@ -89,9 +98,25 @@ local function layout()
 	local freeW = size.X - rightInset
 	local availW = freeW - 40
 	local availH = size.Y - topInset - bottomInset
-	local base = math.clamp(math.min(math.floor(availW / MAP_W), math.floor(availH / MAP_H)), 2, 8)
-	baseZoom = table.find(ZOOM_LEVELS, base)
+	local img = paintedMap()
+	if img then
+		-- a painting is taller than the drawn maps: start at the biggest zoom that shows its whole width
+		-- and most of its height (the rest is a short pan away)
+		local fit = math.min(availW / MAP_W, availH / MAP_H * 1.6)
+		baseZoom = 1
+		for i, level in ipairs(ZOOM_LEVELS) do
+			if level <= fit then baseZoom = i end
+		end
+	else
+		local base = math.clamp(math.min(math.floor(availW / MAP_W), math.floor(availH / MAP_H)), 2, 8)
+		baseZoom = table.find(ZOOM_LEVELS, base)
+	end
 	S = ZOOM_LEVELS[math.clamp(baseZoom + zoomDelta, 1, #ZOOM_LEVELS)]
+	if img then
+		-- sharp pixels once a painting pixel is at least a screen pixel; smooth when it is shrunk
+		local mode = S * img.StudsPerPx / PXS >= 1 and Enum.ResamplerMode.Pixelated or Enum.ResamplerMode.Default
+		for _, label in ipairs(mapImages) do label.ResampleMode = mode end
+	end
 	originX = freeW / 2 + panX * S
 	originY = topInset + availH / 2 + panZ * S
 	mapHolder.Position = UDim2.fromOffset(originX, originY)
@@ -103,6 +128,12 @@ end
 -- ===================== MAP =====================
 -- MAP_W / MAP_H and the pan limits from the path (with room for the cave and the castle)
 local function mapSize()
+	local img, w, h = paintedMap()
+	if img then
+		MAP_W, MAP_H = math.ceil(w), math.ceil(h)
+		PAN_LIMIT_X, PAN_LIMIT_Z = MAP_W // 2, MAP_H // 2
+		return
+	end
 	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
 	for _, p in ipairs(Config.GetPath()) do
 		minX, maxX = math.min(minX, p.X), math.max(maxX, p.X)
@@ -114,6 +145,93 @@ local function mapSize()
 	PAN_LIMIT_X, PAN_LIMIT_Z = MAP_W // 2, math.max(80, MAP_H // 2)
 end
 
+-- A straight line from (x0, z0) to (x1, z1) in art pixels, `width` thick (any angle)
+local function lineFrame(parent, x0, z0, x1, z1, width, color, alpha)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = alpha or 0
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromOffset((x0 + x1) / 2, (z0 + z1) / 2)
+	f.Size = UDim2.fromOffset(math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2) + width, width)
+	f.Rotation = math.deg(math.atan2(z1 - z0, x1 - x0))
+	f.Parent = parent
+	return f
+end
+
+-- A filled circle at (x, z) with radius r, in art pixels
+local function circleFrame(parent, x, z, r, color, alpha)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = alpha or 0
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromOffset(x, z)
+	f.Size = UDim2.fromOffset(r * 2, r * 2)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = f
+	f.Parent = parent
+	return f
+end
+
+-- Studio only (the debug command "mapdebug" sets workspace.MapDebug): the map's game data drawn over
+-- it, to line a painting up: path (red), platforms (blue), no-place areas (pink), placeable area (yellow)
+local function buildDebugOverlay(map)
+	if not (RunService:IsStudio() and workspace:GetAttribute("MapDebug")) then return end
+	local path = Config.GetPath()
+	local width = Config.PathWidth / PXS
+	for i = 1, #path - 1 do
+		local a, b = path[i], path[i + 1]
+		lineFrame(map, a.X / PXS, a.Z / PXS, b.X / PXS, b.Z / PXS, width, rgb(255, 40, 40), 0.45)
+	end
+	for _, hill in ipairs(Config.Hills or {}) do
+		circleFrame(map, hill.X / PXS, hill.Z / PXS, hill.Radius / PXS, rgb(60, 140, 255), 0.45)
+	end
+	for _, b in ipairs(Config.Blocked or {}) do
+		local pink = rgb(255, 60, 200)
+		if b.Line then
+			for i = 1, #b.Line - 1 do
+				local a, c = b.Line[i], b.Line[i + 1]
+				lineFrame(map, a.X / PXS, a.Y / PXS, c.X / PXS, c.Y / PXS, b.Half * 2 / PXS, pink, 0.5)
+			end
+		elseif b.Circle then
+			circleFrame(map, b.Circle.X / PXS, b.Circle.Y / PXS, b.R / PXS, pink, 0.5)
+		elseif b.Rect then
+			local r = b.Rect
+			rect(map, r.MinX / PXS, r.MinZ / PXS, (r.MaxX - r.MinX) / PXS, (r.MaxZ - r.MinZ) / PXS, pink, 0.5)
+		end
+	end
+	local bounds = Config.Bounds
+	local x0, z0, x1, z1 = bounds.MinX / PXS, bounds.MinZ / PXS, bounds.MaxX / PXS, bounds.MaxZ / PXS
+	for _, side in ipairs({ { x0, z0, x1, z0 }, { x0, z1, x1, z1 }, { x0, z0, x0, z1 }, { x1, z0, x1, z1 } }) do
+		lineFrame(map, side[1], side[2], side[3], side[4], 1, rgb(255, 230, 60), 0)
+	end
+end
+
+-- A painted map: the two halves of the painting, and where the base's health bar goes
+local function buildPainting(map, img, w, h)
+	table.clear(mapImages)
+	for i, id in ipairs(img.Ids) do
+		local label = Instance.new("ImageLabel")
+		label.Name = "Painting" .. i
+		label.BackgroundTransparency = 1
+		label.BorderSizePixel = 0
+		label.Image = id
+		label.ScaleType = Enum.ScaleType.Stretch
+		label.Position = UDim2.fromOffset(-w / 2 + (i - 1) * w / 2, -h / 2)
+		label.Size = UDim2.fromOffset(w / 2, h)
+		label.Parent = map
+		table.insert(mapImages, label)
+	end
+	local path = Config.GetPath()
+	local last = path[#path]
+	if last then
+		local cx, cz = math.floor(last.X / PXS), math.floor(last.Z / PXS)
+		castle = { x0 = cx - 10, z0 = cz - 26, x1 = cx + 10, z1 = cz }
+	end
+end
+
 local function buildMap()
 	local rng = Random.new(1337)
 	local map = mapScaler
@@ -123,6 +241,14 @@ local function buildMap()
 	local ground = (Config.Maps[Config.CurrentMap] or {}).Ground or GRASS
 	rootFrame.BackgroundColor3 = ground
 	rect(map, -900, -650, 1800, 1300, ground)
+
+	-- a painted map whose painting is uploaded: just the painting (path, platforms and scenery are in it)
+	local img, w, h = paintedMap()
+	if img and Config.MapHasImage(Config.CurrentMap) then
+		buildPainting(map, img, w, h)
+		buildDebugOverlay(map)
+		return
+	end
 
 	local function nearPath(x, z, extra)
 		return Config.DistanceToPath(Vector3.new(x, 0, z)) < Config.PathWidth / 2 + extra
@@ -160,16 +286,27 @@ local function buildMap()
 			z1 = math.ceil(math.max(az, bz) + half),
 		})
 	end
-	for _, r in ipairs(rects) do
-		rect(map, r.x0 - 2, r.z0 - 2, r.x1 - r.x0 + 4, r.z1 - r.z0 + 4, DIRT_EDGE)
+	-- a diagonal segment (painted maps can have them) is drawn as a rotated line instead
+	local function diagonal(i)
+		local a, b = path[i], path[i + 1]
+		return math.abs(a.X - b.X) > 0.01 and math.abs(a.Z - b.Z) > 0.01
 	end
-	for _, r in ipairs(rects) do
-		rect(map, r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0, DIRT)
+	for pass = 1, 2 do
+		for i, r in ipairs(rects) do
+			local grow = pass == 1 and 2 or 0
+			local color = pass == 1 and DIRT_EDGE or DIRT
+			if diagonal(i) then
+				local a, b = path[i], path[i + 1]
+				lineFrame(map, a.X / PXS, a.Z / PXS, b.X / PXS, b.Z / PXS, half * 2 + grow * 2, color)
+			else
+				rect(map, r.x0 - grow, r.z0 - grow, r.x1 - r.x0 + grow * 2, r.z1 - r.z0 + grow * 2, color)
+			end
+		end
 	end
 	-- pebbles and cracks on the path
 	local pebble = { rgb(194, 156, 108), rgb(140, 102, 64), rgb(158, 154, 148) }
-	for _, r in ipairs(rects) do
-		local count = math.floor((r.x1 - r.x0) * (r.z1 - r.z0) / 70)
+	for i, r in ipairs(rects) do
+		local count = diagonal(i) and 0 or math.floor((r.x1 - r.x0) * (r.z1 - r.z0) / 70)
 		for _ = 1, count do
 			local px = rng:NextInteger(r.x0 + 1, r.x1 - 3)
 			local pz = rng:NextInteger(r.z0 + 1, r.z1 - 2)
@@ -241,6 +378,7 @@ local function buildMap()
 		tree.Position = UDim2.fromOffset(ax - 7, az - 24)
 		tree.Parent = map
 	end
+	buildDebugOverlay(map)
 end
 
 -- ===================== EFFECTS =====================
@@ -1419,6 +1557,10 @@ function WorldView.start(parent, opts)
 	castle = nil
 	buildMap()
 	buildCastleBar()
+
+	if RunService:IsStudio() then
+		track(workspace:GetAttributeChangedSignal("MapDebug"):Connect(WorldView.reloadMap))
+	end
 
 	if opts.connect ~= false then
 		-- enemies and units are the invisible parts the server creates
