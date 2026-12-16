@@ -364,6 +364,74 @@ defs.Flyer = {
 	palette = function(opts) return enemyPalette(opts) end,
 }
 
+-- ===== Episode 1 monsters (#86): their own colours (not the tier's) =====
+-- Green Slime (12 x 9); the Red Slime is the same body in red
+defs.GreenSlime = {
+	rows = {
+		"....kkkk....",
+		"..kkggggkk..",
+		".kggggglllk.",
+		"kggggggglggk",
+		"kgwkgggwkggk",
+		"kggggggggggk",
+		"kdgggggggddk",
+		".kddddddddk.",
+		"..kkkkkkkk..",
+	},
+	palette = { k = rgb(14, 60, 34), g = rgb(52, 186, 96), l = rgb(150, 236, 170), d = rgb(30, 132, 66), w = rgb(255, 255, 255) },
+}
+defs.RedSlime = {
+	rows = defs.GreenSlime.rows,
+	palette = { k = rgb(70, 14, 14), g = rgb(214, 70, 58), l = rgb(255, 170, 150), d = rgb(150, 40, 34), w = rgb(255, 255, 255) },
+}
+-- Zombie (16 x 18), facing right with its arms held out
+defs.Zombie = {
+	rows = {
+		"...kkkkkkkk.....",
+		"..khhhhhhhhk....",
+		"..khhhhhhhhk....",
+		"..khsssssshk....",
+		"..kssssssssk....",
+		"..kserssersk....",
+		"..ksssSSsssk....",
+		"..ksskkkkssk....",
+		"...kkkkkkkkkkkk.",
+		"..kcccccccsssssk",
+		"..kcccCcccsssssk",
+		"..kccCccckkkkkk.",
+		"..kcccccck......",
+		"...knnnnk.......",
+		"...knnnnk.......",
+		"...knnknk.......",
+		"...knk.knk......",
+		"...kgk.kgk......",
+	},
+	palette = {
+		k = rgb(22, 20, 26), h = rgb(46, 44, 48), s = rgb(120, 168, 92), S = rgb(88, 128, 66),
+		e = rgb(30, 28, 30), r = rgb(230, 40, 40), c = rgb(62, 112, 150), C = rgb(42, 80, 112),
+		n = rgb(84, 62, 120), g = rgb(70, 70, 82),
+	},
+}
+-- Flying Eye (16 x 10), looking right, its torn red veins trailing behind
+defs.FlyingEye = {
+	rows = {
+		"......kkkkk.....",
+		"....kkwwwwwkk...",
+		"r..kwwwwwwwwwk..",
+		".rrkwwvwwwiiiik.",
+		"rrrkwvwwwwippik.",
+		".rrkwwwvwwippik.",
+		"r..kwwwwwwwiiik.",
+		"...kwwwwwwwwwk..",
+		"....kkwwwwwkk...",
+		"......kkkkk.....",
+	},
+	palette = {
+		k = rgb(48, 16, 24), w = rgb(242, 236, 236), v = rgb(200, 50, 50), r = rgb(222, 40, 40),
+		i = rgb(64, 96, 224), p = rgb(18, 18, 40),
+	},
+}
+
 -- Little gold arrow shown above the selected unit (7 x 4)
 defs.Arrow = {
 	rows = {

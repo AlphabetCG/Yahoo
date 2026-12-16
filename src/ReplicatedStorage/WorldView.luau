@@ -553,7 +553,7 @@ local function buildEnemySprite(vis)
 		sprite.Parent = holder
 		vis.sprite = holder
 	else
-		vis.sprite = PixelArt.sprite(vis.spriteName, { tier = vis.tier, color = tierColor(vis.tier) })
+		vis.sprite = PixelArt.sprite(vis.spriteName, { tier = vis.tier, color = tierColor(vis.tier), flip = vis.facingLeft })
 	end
 	vis.sprite.Parent = vis.container
 end
@@ -717,6 +717,8 @@ local function addEnemy(part)
 	local typeName = part:GetAttribute("Type") or "Wisp"
 	local def = Config.EnemyTypes[typeName] or Config.EnemyTypes.Wisp
 	vis.typeName = def.Name or typeName
+	vis.hop = def.Hop == true and not vis.boss     -- slimes hop along
+	vis.faces = def.Faces == true and not vis.boss -- turns to look the way it walks
 	vis.spriteName = vis.boss and "Wisp" or (def.Sprite or "Wisp")
 	vis.w, vis.h = PixelArt.size(vis.spriteName)
 	if vis.boss then vis.w, vis.h = 12, 12 end
@@ -781,7 +783,7 @@ local function addEnemy(part)
 		else
 			-- hit flash (#47): a white copy of the sprite shows for a moment (made on the first hit)
 			if not vis.flash then
-				vis.flash = PixelArt.sprite(vis.spriteName, { tier = vis.tier, color = tierColor(vis.tier), silhouette = WHITE })
+				vis.flash = PixelArt.sprite(vis.spriteName, { tier = vis.tier, color = tierColor(vis.tier), silhouette = WHITE, flip = vis.facingLeft })
 				vis.flash.ZIndex = 2
 				vis.flash.Visible = false
 				vis.flash.Parent = container
@@ -1345,6 +1347,19 @@ function WorldView.update(dt)
 		local status = part:GetAttribute("Status") or ""
 		local slowed = string.find(status, "Slow", 1, true) ~= nil
 		local bob = -math.floor(math.abs(math.sin(now * (slowed and 3.5 or 7) + vis.phase)) * 2.2) -- slowed: a slower bob
+		if vis.hop then
+			-- slimes: slower, higher hops
+			bob = -math.floor(math.abs(math.sin(now * (slowed and 2.5 or 5) + vis.phase)) * 4)
+		end
+		if vis.faces then
+			local dx = p.X - (vis.lastX or p.X)
+			vis.lastX = p.X
+			if math.abs(dx) > 0.02 and (dx < 0) ~= (vis.facingLeft == true) then
+				vis.facingLeft = dx < 0
+				buildEnemySprite(vis)
+				if vis.flash then vis.flash:Destroy() vis.flash = nil end -- remade facing the new way on the next hit
+			end
+		end
 		vis.container.Position = UDim2.fromOffset(px - vis.ox, pz - vis.oy + bob)
 		vis.container.ZIndex = 2000 + pz
 		if vis.flash then vis.flash.Visible = now < (vis.flashUntil or 0) end

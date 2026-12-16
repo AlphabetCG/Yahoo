@@ -1211,7 +1211,7 @@ local function startGame(stageId, members, host)
 				if session ~= mySession then return end
 				waitForRoom(false, mySession)
 				if session ~= mySession then return end
-				spawnEnemy(math.random(minTier, maxTier), false, r, nil, Config.EnemyTypeFor(r))
+				spawnEnemy(math.random(minTier, maxTier), false, r, nil, Config.EnemyTypeFor(r, nil, Config.WaveMixFor(stageId)))
 				progress.Spawned += 1
 				publish()
 				if not gameWait(interval, mySession) then return end

@@ -94,6 +94,13 @@ Config.Maps = {
 				{ 1104, 896 }, { 1107, 960 }, { 1107, 1024 } }, Width = 48 },
 		},
 		BoundsPx = { 40, 70, 1490, 950 }, -- the trees around the edges are outside
+		-- slimes only: Green from the start, Red ones join and become more common
+		WaveMix = {
+			{ FromRound = 1, Mix = { GreenSlime = 100 } },
+			{ FromRound = 3, Mix = { GreenSlime = 80, RedSlime = 20 } },
+			{ FromRound = 6, Mix = { GreenSlime = 60, RedSlime = 40 } },
+			{ FromRound = 10, Mix = { GreenSlime = 45, RedSlime = 55 } },
+		},
 	},
 	ForestNight = { Name = "Forest (Night)", Color = Color3.fromRGB(90, 190, 150), Ground = Color3.fromRGB(30, 72, 62),
 		Image = { File = "ForestNight", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
@@ -109,6 +116,12 @@ Config.Maps = {
 			{ Rect = { 1227, 113, 1416, 213 } },
 		},
 		BoundsPx = { 60, 80, 1480, 887 },
+		-- slimes and zombies, then Flying Eyes from round 5
+		WaveMix = {
+			{ FromRound = 1, Mix = { GreenSlime = 40, RedSlime = 30, Zombie = 30 } },
+			{ FromRound = 5, Mix = { RedSlime = 30, Zombie = 40, FlyingEye = 30 } },
+			{ FromRound = 9, Mix = { RedSlime = 25, Zombie = 40, FlyingEye = 35 } },
+		},
 	},
 	Corruption = { Name = "Corruption World", Color = Color3.fromRGB(140, 80, 200), Ground = Color3.fromRGB(96, 58, 138),
 		Image = { File = "Corruption", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
@@ -884,17 +897,25 @@ Config.Tiers = {
 --   Shield = share of its max HP as a shield that must be broken first (shield damage pays no money),
 --   Flying = only Air / Hybrid units (Targets) can hit it; it flies over the line (doesn't queue, nobody queues
 --   behind it). Overtakes = walks the path but passes other enemies (no queueing, nobody queues behind it).
---   Sprite = which PixelArt sprite is drawn.
+--   Sprite = which PixelArt sprite is drawn. Episode monsters have their own colours (the tier still sets
+--   their health and speed); Hop = hops along (slimes); Faces = looks the way it walks (the sprite is
+--   flipped when it walks left).
 Config.EnemyTypes = {
 	Wisp = { Name = "Wisp", Sprite = "Wisp", Health = 1, Speed = 1 },
 	Runner = { Name = "Runner", Sprite = "Runner", Health = 0.5, Speed = 1.7, Size = 0.8, Overtakes = true },
 	Tank = { Name = "Tank", Sprite = "Tank", Health = 3, Speed = 0.6, Size = 1.3, Lives = 2 },
 	Shielded = { Name = "Shielded", Sprite = "Wisp", Health = 1, Speed = 0.9, Shield = 0.5 },
 	Flying = { Name = "Flyer", Sprite = "Flyer", Health = 0.8, Speed = 1.2, Flying = true },
+	-- Episode 1 monsters (#86)
+	GreenSlime = { Name = "Green Slime", Sprite = "GreenSlime", Health = 1, Speed = 1, Hop = true },
+	RedSlime = { Name = "Red Slime", Sprite = "RedSlime", Health = 2, Speed = 0.8, Size = 1.1, Hop = true },
+	Zombie = { Name = "Zombie", Sprite = "Zombie", Health = 3, Speed = 0.6, Size = 1.3, Lives = 2, Faces = true },
+	FlyingEye = { Name = "Flying Eye", Sprite = "FlyingEye", Health = 0.8, Speed = 1.2, Flying = true, Faces = true },
 }
 
 -- Which types a wave is made of: the last entry whose FromRound <= the round is used.
--- Mix = { Type = weight }. Endless stages keep using the last entry.
+-- Mix = { Type = weight }. Endless stages keep using the last entry. A map can have its own
+-- (Config.Maps[id].WaveMix), and a stage its own (Config.Stages[id].WaveMix); this one is the default.
 Config.WaveMix = {
 	{ FromRound = 1, Mix = { Wisp = 100 } },
 	{ FromRound = 3, Mix = { Wisp = 80, Runner = 20 } },
@@ -903,25 +924,37 @@ Config.WaveMix = {
 	{ FromRound = 9, Mix = { Wisp = 35, Runner = 20, Tank = 15, Shielded = 15, Flying = 15 } },
 }
 
--- A random enemy type for round r (weighted by Config.WaveMix)
-function Config.EnemyTypeFor(r, rng)
-	local mix = Config.WaveMix[1].Mix
-	for _, entry in ipairs(Config.WaveMix) do
+-- A random enemy type for round r, weighted by `waveMix` (default Config.WaveMix)
+function Config.EnemyTypeFor(r, rng, waveMix)
+	waveMix = waveMix or Config.WaveMix
+	local mix = waveMix[1].Mix
+	for _, entry in ipairs(waveMix) do
 		if r >= entry.FromRound then mix = entry.Mix end
 	end
-	local total = 0
-	for _, weight in pairs(mix) do total += weight end
-	local roll = (rng and rng:NextNumber() or math.random()) * total
-	local last = "Wisp"
-	for _, name in ipairs({ "Wisp", "Runner", "Tank", "Shielded", "Flying" }) do
-		local weight = mix[name]
-		if weight then
-			last = name
-			roll -= weight
-			if roll <= 0 then return name end
+	local names, total = {}, 0
+	for name, weight in pairs(mix) do
+		if Config.EnemyTypes[name] then
+			table.insert(names, name)
+			total += weight
 		end
 	end
+	table.sort(names) -- the same order every time, so a seeded roll is repeatable
+	local roll = (rng and rng:NextNumber() or math.random()) * total
+	local last = names[1] or "Wisp"
+	for _, name in ipairs(names) do
+		last = name
+		roll -= mix[name]
+		if roll <= 0 then return name end
+	end
 	return last
+end
+
+-- The wave mix a stage uses: its own, its map's, or the default
+function Config.WaveMixFor(stageId)
+	local stage = Config.Stages[stageId or ""]
+	if stage and stage.WaveMix then return stage.WaveMix end
+	local map = stage and Config.Maps[stage.Map]
+	return map and map.WaveMix or Config.WaveMix
 end
 
 -- ===== Boss =====
