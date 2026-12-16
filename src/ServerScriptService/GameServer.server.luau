@@ -1126,7 +1126,8 @@ local function waitForRoom(isBoss, mySession)
 end
 
 -- Boss of round r: its health multiplier, or nil when the round has no boss.
--- Rules.BossEvery = a boss every N rounds (Infinite, Raid), otherwise one on the last round.
+-- Rules.BossEvery = a boss every N rounds (Infinite, Raid), otherwise one on the last round (none when
+-- Rules.NoBoss is set: the odd Episode stages).
 local function bossFor(stage, r)
 	local rules = stage.Rules or {}
 	if rules.BossEvery then
@@ -1134,7 +1135,7 @@ local function bossFor(stage, r)
 		local index = r // rules.BossEvery
 		return (rules.BossHealth or 1) * (1 + 0.4 * (index - 1)) -- each boss is tougher than the last
 	end
-	if stage.Rounds > 0 and r == stage.Rounds then return rules.BossHealth or 1 end
+	if stage.Rounds > 0 and r == stage.Rounds and not rules.NoBoss then return rules.BossHealth or 1 end
 	return nil
 end
 
@@ -1399,7 +1400,7 @@ Lobby.init(remotes, {
 	CanCreate = function(player, stageId)
 		local required = Config.StageRequirement(stageId)
 		if required and not PlayerData.HasCleared(player, required) then
-			return false, "Clear " .. Config.Stages[required].Name .. " first"
+			return false, "Clear " .. Config.Stages[required].Name .. (Config.Stages[required].Hard and " on Hard" or "") .. " first"
 		end
 		return true
 	end,

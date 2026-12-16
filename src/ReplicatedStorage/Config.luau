@@ -66,7 +66,7 @@ end
 -- Matchmaking > Invite players + Start.
 Config.ModeOrder = { "Story", "Infinite", "Challenge", "Raid" }
 Config.Modes = {
-	Story = { Name = "Story", Color = Color3.fromRGB(90, 170, 255), Desc = "Fixed rounds with a boss at the end. Clear a stage to unlock the next one." },
+	Story = { Name = "Story", Color = Color3.fromRGB(90, 170, 255), Desc = "Episodes of 12 stages. Clear a stage to unlock the next one; a boss every 2 stages." },
 	Infinite = { Name = "Infinite", Color = Color3.fromRGB(170, 100, 255), Desc = "Endless waves that keep getting stronger. A boss every 10 rounds." },
 	Challenge = { Name = "Challenge", Color = Color3.fromRGB(255, 150, 50), Desc = "Stages with special rules. Bigger rewards." },
 	Raid = { Name = "Raid", Color = Color3.fromRGB(240, 70, 80), Desc = "A boss every round, each one tougher than the last." },
@@ -75,10 +75,18 @@ Config.Modes = {
 -- Map = the path and hills a stage is played on. Each map has its own Path and Hills (set further
 -- down, see "Maps: paths and hills"); Ground = the colour of its grass. Config.SetMap(mapId) makes a
 -- map the current one (the server does it when a stage starts, clients when workspace.MapId changes).
-Config.MapOrder = { "Meadow", "Grove" }
+Config.MapOrder = { "Meadow", "Grove", "Forest", "ForestNight", "Corruption", "Crimson", "Dungeon", "Underworld" }
 Config.Maps = {
 	Meadow = { Name = "Sunny Meadow", Waypoints = "Waypoints", Color = Color3.fromRGB(110, 190, 80) },
 	Grove = { Name = "Twilight Grove", Color = Color3.fromRGB(80, 150, 130), Ground = Color3.fromRGB(70, 140, 104) },
+	-- Episode 1 (#82). Until their painted maps are in (#84, #85) they borrow Sunny Meadow's and
+	-- Twilight Grove's paths (set further down) and only get their own ground colour.
+	Forest = { Name = "Forest", Color = Color3.fromRGB(110, 200, 80), Ground = Color3.fromRGB(96, 178, 70) },
+	ForestNight = { Name = "Forest (Night)", Color = Color3.fromRGB(90, 190, 150), Ground = Color3.fromRGB(30, 72, 62) },
+	Corruption = { Name = "Corruption World", Color = Color3.fromRGB(140, 80, 200), Ground = Color3.fromRGB(96, 58, 138) },
+	Crimson = { Name = "Crimson World", Color = Color3.fromRGB(210, 50, 50), Ground = Color3.fromRGB(118, 30, 34) },
+	Dungeon = { Name = "Dungeon Entrance (Night)", Color = Color3.fromRGB(130, 145, 255), Ground = Color3.fromRGB(30, 52, 62) },
+	Underworld = { Name = "Underworld", Color = Color3.fromRGB(255, 120, 40), Ground = Color3.fromRGB(52, 36, 50) },
 }
 
 -- Difficulty multiplies enemy health / speed and the stage rewards
@@ -90,14 +98,11 @@ Config.Difficulties = {
 }
 
 -- Stages. Rounds = 0 means endless (Infinite). Order = position in the stage list of its mode + map.
--- Story stages unlock in Order (clear stage 1 to unlock stage 2...).
+-- Story stages are the Episodes' stages (made below, see Config.Episodes); they unlock in Order.
 -- Rules (optional): EnemyHealth / EnemySpeed (multipliers), StartMoney, Rarities = { Epic = true } (only
 --   those rarities can be placed), BossEvery (a boss every N rounds), BossHealth (multiplier),
---   EscortShare (Raid: how much of a normal wave walks with each boss).
+--   EscortShare (Raid: how much of a normal wave walks with each boss), NoBoss (no boss on the last round).
 Config.Stages = {
-	Story_Meadow_1 = { Mode = "Story", Map = "Meadow", Order = 1, Name = "Stage 1", Difficulty = "Normal", Rounds = 15 },
-	Story_Meadow_2 = { Mode = "Story", Map = "Meadow", Order = 2, Name = "Stage 2", Difficulty = "Hard", Rounds = 15 },
-	Story_Meadow_3 = { Mode = "Story", Map = "Meadow", Order = 3, Name = "Stage 3", Difficulty = "Nightmare", Rounds = 15 },
 	Infinite_Meadow = { Mode = "Infinite", Map = "Meadow", Order = 1, Name = "Endless", Difficulty = "Normal", Rounds = 0,
 		Rules = { BossEvery = 10 } },
 	Challenge_Meadow_Speed = { Mode = "Challenge", Map = "Meadow", Order = 1, Name = "Speed Rush", Difficulty = "Hard", Rounds = 10,
@@ -108,21 +113,60 @@ Config.Stages = {
 		Rules = { StartMoney = 300 }, Rewards = 1.3 },
 	Raid_Meadow_1 = { Mode = "Raid", Map = "Meadow", Order = 1, Name = "Wisp King Raid", Difficulty = "Hard", Rounds = 5,
 		Rules = { BossEvery = 1, BossHealth = 0.6, EscortShare = 0.3 }, Rewards = 1.6 },
-	-- Twilight Grove: the second map (its own path and hills). UnitDrops = { Unit = chance } on a clear (#25)
-	Story_Grove_1 = { Mode = "Story", Map = "Grove", Order = 1, Name = "Stage 1", Difficulty = "Normal", Rounds = 15, Rewards = 1.2 },
-	Story_Grove_2 = { Mode = "Story", Map = "Grove", Order = 2, Name = "Stage 2", Difficulty = "Hard", Rounds = 15, Rewards = 1.2 },
-	Story_Grove_3 = { Mode = "Story", Map = "Grove", Order = 3, Name = "Stage 3", Difficulty = "Nightmare", Rounds = 15, Rewards = 1.2,
-		UnitDrops = { EclipseKnight = 0.01 } },
+	-- Twilight Grove: the second map (its own path and hills). A stage can drop units on a clear (#25):
+	-- UnitDrops = { Unit = chance }
 	Infinite_Grove = { Mode = "Infinite", Map = "Grove", Order = 1, Name = "Endless", Difficulty = "Normal", Rounds = 0,
 		Rules = { BossEvery = 10 } },
 }
-Config.DefaultStage = "Story_Meadow_1"
 
--- Stages of a mode on a map, in Order
+-- ===== Episodes (Story mode, #83) =====
+-- An Episode is a run of stages played in order on changing maps (Maps[i] is the map of stages
+-- 2i - 1 and 2i). The even stages end with a boss; the odd ones have none. Each stage exists twice:
+--   "<Episode>_<NN>"       Normal
+--   "<Episode>_<NN>_Hard"  Hard: opens after the last Normal stage is cleared, then in order too
+-- Enemies get tougher (HealthStep more per stage) and rewards bigger (RewardStep more per stage).
+Config.EpisodeOrder = { "Ep1" }
+Config.Episodes = {
+	Ep1 = {
+		Name = "Episode 1",
+		Desc = "From the forest to the Underworld",
+		Color = Color3.fromRGB(110, 200, 80),
+		Maps = { "Forest", "ForestNight", "Corruption", "Crimson", "Dungeon", "Underworld" },
+		Rounds = 15,
+		HealthStep = 0.12,  -- enemy health +12 % per stage (stage 12: x2.32)
+		RewardStep = 0.08,  -- rewards +8 % per stage...
+		BossRewards = 0.2,  -- ...and +20 % more on boss stages
+	},
+}
+
+-- The id of stage `order` of an Episode (Hard = true: its Hard version)
+function Config.EpisodeStageId(episodeId, order, hard)
+	return ("%s_%02d%s"):format(episodeId, order, hard and "_Hard" or "")
+end
+
+for _, episodeId in ipairs(Config.EpisodeOrder) do
+	local ep = Config.Episodes[episodeId]
+	for order = 1, #ep.Maps * 2 do
+		local boss = order % 2 == 0
+		for _, hard in ipairs({ false, true }) do
+			Config.Stages[Config.EpisodeStageId(episodeId, order, hard)] = {
+				Mode = "Story", Episode = episodeId, Order = order, Hard = hard,
+				Map = ep.Maps[(order + 1) // 2], Name = "Stage " .. order,
+				Difficulty = hard and "Hard" or "Normal", Rounds = ep.Rounds,
+				Rewards = 1 + ep.RewardStep * (order - 1) + (boss and ep.BossRewards or 0),
+				Rules = { EnemyHealth = 1 + ep.HealthStep * (order - 1), NoBoss = not boss or nil },
+			}
+		end
+	end
+end
+
+Config.DefaultStage = Config.EpisodeStageId("Ep1", 1)
+
+-- Stages of a mode on a map, in Order (Story stages are listed by Episode instead: EpisodeStages)
 function Config.StagesFor(mode, map)
 	local list = {}
 	for id, stage in pairs(Config.Stages) do
-		if stage.Mode == mode and stage.Map == map then
+		if stage.Mode == mode and stage.Map == map and not stage.Episode then
 			table.insert(list, id)
 		end
 	end
@@ -130,16 +174,30 @@ function Config.StagesFor(mode, map)
 	return list
 end
 
--- The Story stage that must be cleared first (nil = always open)
+-- The stages of an Episode in order: the Normal ones, or the Hard ones
+function Config.EpisodeStages(episodeId, hard)
+	local list = {}
+	local ep = Config.Episodes[episodeId]
+	for order = 1, ep and #ep.Maps * 2 or 0 do
+		table.insert(list, Config.EpisodeStageId(episodeId, order, hard))
+	end
+	return list
+end
+
+-- The stage that must be cleared first (nil = always open): the one before it in its Episode; Hard
+-- stage 1 needs the last Normal stage
 function Config.StageRequirement(stageId)
 	local stage = Config.Stages[stageId]
-	if not stage or stage.Mode ~= "Story" or stage.Order <= 1 then return nil end
-	for id, other in pairs(Config.Stages) do
-		if other.Mode == stage.Mode and other.Map == stage.Map and other.Order == stage.Order - 1 then
-			return id
-		end
-	end
+	if not stage or not stage.Episode then return nil end
+	if stage.Order > 1 then return Config.EpisodeStageId(stage.Episode, stage.Order - 1, stage.Hard) end
+	if stage.Hard then return Config.EpisodeStageId(stage.Episode, #Config.Episodes[stage.Episode].Maps * 2) end
 	return nil
+end
+
+-- Is the Episode's Hard mode open? (its last Normal stage cleared; `progress` = profile.Progress)
+function Config.EpisodeHardOpen(episodeId, progress)
+	local ep = Config.Episodes[episodeId]
+	return ep ~= nil and progress ~= nil and progress[Config.EpisodeStageId(episodeId, #ep.Maps * 2)] == true
 end
 
 -- ===== Lobbies =====
@@ -180,6 +238,13 @@ Config.Maps.Grove.Hills = {
 	{ X = 30, Z = -10, Radius = 6 },
 	{ X = 70, Z = 0, Radius = 6 },
 }
+-- Episode 1 maps: borrowed paths until the painted maps are in (#85)
+for _, id in ipairs({ "Forest", "Corruption", "Dungeon" }) do
+	Config.Maps[id].Path, Config.Maps[id].Hills = Config.Maps.Meadow.Path, Config.Maps.Meadow.Hills
+end
+for _, id in ipairs({ "ForestNight", "Crimson", "Underworld" }) do
+	Config.Maps[id].Path, Config.Maps[id].Hills = Config.Maps.Grove.Path, Config.Maps.Grove.Hills
+end
 Config.CurrentMap = "Meadow"
 
 -- ===== Units (towers) =====

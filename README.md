@@ -28,7 +28,7 @@ Then open the place in Roblox Studio and click **Connect** in the Rojo plugin.
 
 | Area | What exists today |
 |---|---|
-| **Play flow** | **PLAY** → Select **Mode** (Story / Infinite / Challenge / Raid) → **Map** → **Stage** → **Create Lobby** (Public / Friends / Invite only) or **Matchmaking** → lobby room: the host invites players and presses **START**. Invites pop up for the invited player. Story stages unlock in order (clear Stage 1 to open Stage 2). |
+| **Play flow** | **PLAY** → Select **Mode** (Story / Infinite / Challenge / Raid) → **Episode** (Story) or **Map** (other modes) → **Stage** → **Create Lobby** (Public / Friends / Invite only) or **Matchmaking** → lobby room: the host invites players and presses **START**. Invites pop up for the invited player. Story is played as **Episodes** (`Config.Episodes`): Episode 1 has 12 stages on 6 maps (a new map every 2 stages, a boss on the even ones) that unlock in order. Clearing Stage 12 opens **Hard**: every stage again, tougher, in order too. |
 | **Match flow** | **Prep** phase (60 s, or the host presses START MATCH) → the stage's rounds (or endless in Infinite) → Victory / Game Over → Retry (same stage, same players) or Main Menu. |
 | **Stages** | `Config.Stages`: mode, map, difficulty (Normal / Hard / Nightmare: enemy health, speed and reward multipliers), rounds (0 = endless) and rules (faster / tougher enemies, start money, allowed rarities, a boss every N rounds, Raid escorts). 1 map for now (`Config.Maps`). |
 | **Waves** | Enemy count = `5 + 3 × (round − 1)` (5 in round 1, 47 in round 15), one every 2.2 s at most. The whole game runs at 80 % speed (`Config.TimeScale`). Each enemy spawns as tier 1–5 (colour, base HP, speed) **and a type** (`Config.EnemyTypes`, mixed in by round via `Config.WaveMix`): **Wisp**; **Runner** (fast, fragile, from round 3); **Tank** (slow, ×3 HP, costs ×2 lives, from round 5); **Shielded** (a shield of 50 % HP to break first, from round 7); **Flyer** (only units with `CanHitAir` can hit it: Herobrine, Zaruto, Voidseer; shown with an AIR tag; flies over the line, from round 9). health grows 9 % per round. Its color steps down through the tiers as it loses health. Enemies walk the path center in single file, keeping `EnemySpacing` studs apart: a faster enemy queues behind a slower one instead of overlapping it. Bosses (200 HP × the stage's boss multiplier) close the last round, or every N rounds in Infinite / Raid; each later boss is 40 % tougher. |
@@ -168,7 +168,7 @@ The experience has two places. The scripts are shared; `Config.PlaceRole()` chec
 3. Both servers can run at the same time on their own ports.
 
 **Testing:**
-- **Stages in Studio:** open the **Match place** and press Play. It starts Story Stage 1 by itself. When it ends, BACK TO LOBBY (host) restarts it.
+- **Stages in Studio:** open the **Match place** and press Play. It starts Episode 1 Stage 1 by itself. When it ends, BACK TO LOBBY (host) restarts it.
 - **The lobby in Studio:** menus, inventory and lobby rooms work. START says teleports only work in the published game.
 - **Teleports:** test in the live game or a private server.
 - **One place for everything** (development only): set `Config.Places.Match = 0` and sync `match.project.json`.
