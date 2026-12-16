@@ -279,7 +279,12 @@ Config.Blocked = {}
 -- images bigger than 1024 px, so each painting is uploaded as 2 halves). "" = not uploaded yet: the map
 -- is drawn in code on the painting's path.
 Config.MapImages = {
-	Forest = { "", "" },
+	Forest = { "rbxassetid://124648298361483", "rbxassetid://133330794879675" },
+	ForestNight = { "rbxassetid://70988255444442", "rbxassetid://132740545198536" },
+	Corruption = { "rbxassetid://120623681451273", "rbxassetid://114517008968011" },
+	Crimson = { "rbxassetid://121533950128586", "rbxassetid://80419563554971" },
+	Dungeon = { "rbxassetid://110864452965294", "rbxassetid://137798264039397" },
+	Underworld = { "rbxassetid://103526210395298", "rbxassetid://124061936905431" },
 }
 
 for _, map in pairs(Config.Maps) do
