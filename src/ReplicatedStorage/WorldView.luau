@@ -33,6 +33,9 @@ local S = 4 -- screen pixels per art pixel
 -- the zoom steps S can take. The map starts at the biggest whole step that fits; the steps below 2
 -- let small screens (phones) zoom out to see the whole map
 local ZOOM_LEVELS = { 1, 1.5, 2, 3, 4, 5, 6, 7, 8 }
+-- painted maps: the zoom steps as multiples of the zoom that just fills the whole screen with the
+-- painting (zooming out stops there, so its edges are never seen)
+local PAINTED_ZOOM = { 1, 1.25, 1.5, 2, 2.5, 3 }
 local MAX_ZOOM_IN = 3 -- steps above the starting zoom
 local baseZoom = 3 -- index in ZOOM_LEVELS of the starting zoom (set by layout)
 local zoomDelta = 0
@@ -100,18 +103,20 @@ local function layout()
 	local availH = size.Y - topInset - bottomInset
 	local img = paintedMap()
 	if img then
-		-- a painting is taller than the drawn maps: start at the biggest zoom that shows its whole width
-		-- and most of its height (the rest is a short pan away)
-		local fit = math.min(availW / MAP_W, availH / MAP_H * 1.6)
-		baseZoom = 1
-		for i, level in ipairs(ZOOM_LEVELS) do
-			if level <= fit then baseZoom = i end
-		end
+		-- the painting always fills the screen left of the unit shop, top to bottom: the smallest zoom
+		-- covers that edge to edge, and the view can't be moved past the painting's edges. (Its right edge
+		-- may stop at the shop, so nothing of the map stays hidden under the shop.)
+		zoomDelta = math.clamp(zoomDelta, 0, #PAINTED_ZOOM - 1)
+		S = math.max(freeW / MAP_W, size.Y / MAP_H) * PAINTED_ZOOM[zoomDelta + 1]
+		local halfW, halfH = MAP_W * S / 2, MAP_H * S / 2
+		local cx, cy = freeW / 2, topInset + availH / 2 -- where the map's middle sits with no pan
+		panX = math.clamp(panX, (freeW - halfW - cx) / S, (halfW - cx) / S)
+		panZ = math.clamp(panZ, (size.Y - halfH - cy) / S, (halfH - cy) / S)
 	else
 		local base = math.clamp(math.min(math.floor(availW / MAP_W), math.floor(availH / MAP_H)), 2, 8)
 		baseZoom = table.find(ZOOM_LEVELS, base)
+		S = ZOOM_LEVELS[math.clamp(baseZoom + zoomDelta, 1, #ZOOM_LEVELS)]
 	end
-	S = ZOOM_LEVELS[math.clamp(baseZoom + zoomDelta, 1, #ZOOM_LEVELS)]
 	if img then
 		-- sharp pixels once a painting pixel is at least a screen pixel; smooth when it is shrunk
 		local mode = S * img.StudsPerPx / PXS >= 1 and Enum.ResamplerMode.Pixelated or Enum.ResamplerMode.Default
@@ -130,8 +135,8 @@ end
 local function mapSize()
 	local img, w, h = paintedMap()
 	if img then
-		MAP_W, MAP_H = math.ceil(w), math.ceil(h)
-		PAN_LIMIT_X, PAN_LIMIT_Z = MAP_W // 2, MAP_H // 2
+		MAP_W, MAP_H = math.floor(w), math.floor(h)
+		PAN_LIMIT_X, PAN_LIMIT_Z = MAP_W, MAP_H -- the real limits are set by layout (the painting's edges)
 		return
 	end
 	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
@@ -1295,7 +1300,11 @@ end
 
 function WorldView.zoom(delta)
 	if viewLocked then return end
-	zoomDelta = math.clamp(zoomDelta + delta, 1 - baseZoom, math.min(MAX_ZOOM_IN, #ZOOM_LEVELS - baseZoom))
+	if paintedMap() then
+		zoomDelta = math.clamp(zoomDelta + delta, 0, #PAINTED_ZOOM - 1)
+	else
+		zoomDelta = math.clamp(zoomDelta + delta, 1 - baseZoom, math.min(MAX_ZOOM_IN, #ZOOM_LEVELS - baseZoom))
+	end
 end
 
 -- Moves the map by a screen-pixel delta (drag right = the map moves right)
