@@ -350,12 +350,12 @@ Config.Blocked = {}
 -- Uploaded image ids of the painting tiles (assets/maps/<File>_1.png ... _4.png, in that order). Any "" =
 -- not uploaded yet: the map is drawn in code on the painting's path.
 Config.MapImages = {
-	Forest = { "", "", "", "" },
-	ForestNight = { "", "", "", "" },
-	Corruption = { "", "", "", "" },
-	Crimson = { "", "", "", "" },
-	Dungeon = { "", "", "", "" },
-	Underworld = { "", "", "", "" },
+	Forest = { "rbxassetid://131770602453272", "rbxassetid://96109045374151", "rbxassetid://102649844050675", "rbxassetid://83737761827697" },
+	ForestNight = { "rbxassetid://94919635373979", "rbxassetid://111124257740112", "rbxassetid://111032113556918", "rbxassetid://74820923331932" },
+	Corruption = { "rbxassetid://90741811417888", "rbxassetid://78962551063167", "rbxassetid://101238081547624", "rbxassetid://125667551168691" },
+	Crimson = { "rbxassetid://82778811535482", "rbxassetid://120619457216087", "rbxassetid://129699792371989", "rbxassetid://114418785597742" },
+	Dungeon = { "rbxassetid://92518930179306", "rbxassetid://74671284069108", "rbxassetid://78120482361735", "rbxassetid://105122005061944" },
+	Underworld = { "rbxassetid://102271371707060", "rbxassetid://99132038034780", "rbxassetid://70519427186230", "rbxassetid://81388810426393" },
 }
 
 for _, map in pairs(Config.Maps) do
