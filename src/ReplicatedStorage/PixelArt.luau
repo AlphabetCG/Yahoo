@@ -364,6 +364,609 @@ defs.Flyer = {
 	palette = function(opts) return enemyPalette(opts) end,
 }
 
+-- ===== Episode 1 units (#87): 14 x 19, facing right =====
+-- Trail Guide (Rare): a ranger with a bow
+defs.TrailGuide = {
+	rows = {
+		"....kkkkkk....",
+		"...kHHHHHHk...",
+		"..kHHHHHHHHk..",
+		"..kHsssssssk..",
+		"..ksssEssEsk..",
+		"..kssssssssk..",
+		"...kssssssk...",
+		"....kkkkkk..w.",
+		"...kCCCCCCk.lw",
+		"..kCCCCCCCCklw",
+		"..ksCCCCCCsklw",
+		"..ksCCCCCCsklw",
+		"..kkCCbbCCkklw",
+		"...kPPPPPPk.w.",
+		"...kPPkkPPk...",
+		"...kPPk.kPPk..",
+		"...kPPk.kPPk..",
+		"..kFFFk.kFFFk.",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(30, 22, 18), H = rgb(122, 78, 40), s = rgb(226, 182, 140), E = rgb(40, 30, 30), C = rgb(70, 140, 70), b = rgb(120, 80, 40), P = rgb(110, 84, 56), F = rgb(70, 46, 30), w = rgb(150, 100, 50), l = rgb(235, 230, 210) },
+}
+-- Blast Miner (Rare): a miner with a lit bomb
+defs.BlastMiner = {
+	rows = {
+		"...kkkkkkkk...",
+		"..kHHHHHHHyk..",
+		"..kHHHHHHHHk..",
+		"..kHsssssssk..",
+		"..ksssEssEsk..",
+		"..kssssssssk..",
+		"...kssssssk...",
+		"....kkkkkk....",
+		"...kCCCCCCk...",
+		"..kCCCCCCCCkg.",
+		"..ksCCCCCCskoo",
+		"..ksCCCCCCskoo",
+		"..kkCCbbCCkkkk",
+		"...kPPPPPPk...",
+		"...kPPkkPPk...",
+		"...kPPk.kPPk..",
+		"...kPPk.kPPk..",
+		"..kFFFk.kFFFk.",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(28, 24, 22), H = rgb(240, 192, 40), y = rgb(255, 250, 200), s = rgb(222, 176, 136), E = rgb(40, 30, 30), C = rgb(62, 92, 160), b = rgb(150, 110, 50), P = rgb(52, 76, 140), F = rgb(80, 56, 36), o = rgb(40, 40, 46), g = rgb(255, 200, 60) },
+}
+-- Star Caller (Epic): a star wizard with a staff
+defs.StarCaller = {
+	rows = {
+		"....kkHHkk....",
+		"...kHHyHHkk...",
+		"..kHHHHHHHHk..",
+		"..kHsssssssk.y",
+		"..ksssEssEskyy",
+		"..kssssssssk.w",
+		"...kssssssk..w",
+		"....kkkkkk...w",
+		"...kCCCCCCk..w",
+		"..kCCCCCCCCk.w",
+		"..ksCCCCCCsk.w",
+		"..ksCCCCCCsk.w",
+		"..kkCCbbCCkk.w",
+		"...kCCCCCCk..w",
+		"...kCCCCCCk..w",
+		"...kCCCCCCkk.w",
+		"...kPPk.kPPk.w",
+		"..kFFFk.kFFFkw",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(24, 20, 40), H = rgb(52, 62, 160), y = rgb(255, 226, 90), s = rgb(226, 186, 150), E = rgb(30, 30, 60), C = rgb(120, 70, 190), b = rgb(230, 190, 80), P = rgb(100, 56, 166), F = rgb(60, 40, 90), w = rgb(140, 100, 60) },
+}
+-- Hive Keeper (Epic): a beekeeper; sends bees (BeeSummon)
+defs.HiveKeeper = {
+	rows = {
+		"....kkkkkk....",
+		".kHHHHHHHHHHk.",
+		".kvvvvvvvvvvk.",
+		"..vHsssssssv..",
+		"..ksssEssEsk..",
+		"..kssssssssk..",
+		"...kssssssk...",
+		"....kkkkkk..w.",
+		"...kCCCCCCk.yq",
+		"..kCCCCCCCCk..",
+		"..ksCCCCCCsk..",
+		"..ksCCCCCCsk..",
+		"..kkCCbbCCkk..",
+		"...kPPPPPPk...",
+		"...kPPkkPPk...",
+		"...kPPk.kPPk..",
+		"...kPPk.kPPk..",
+		"..kFFFk.kFFFk.",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(40, 34, 24), H = rgb(232, 214, 160), v = rgb(200, 200, 190), s = rgb(220, 176, 136), E = rgb(40, 30, 30), C = rgb(236, 228, 196), b = rgb(200, 160, 60), P = rgb(222, 214, 184), F = rgb(120, 96, 60), y = rgb(250, 200, 40), q = rgb(40, 30, 20), w = rgb(210, 236, 255) },
+}
+-- Bone Warden (Legendary): a hooded skull with a soul lantern
+defs.BoneWarden = {
+	rows = {
+		"....kkkkkk....",
+		"...kHHHHHHk...",
+		"..kHHHHHHHHk..",
+		"..kHsssssssk..",
+		"..ksssEssEsk..",
+		"..kssssssssk..",
+		"...kssssssk...",
+		"....kkkkkk....",
+		"...kCCCCCCk...",
+		"..kCCCCCCCCkk.",
+		"..ksCCCCCCskgg",
+		"..ksCCCCCCskgg",
+		"..kkCCbbCCkkk.",
+		"...kCCCCCCk...",
+		"...kCCCCCCk...",
+		"...kPPk.kPPk..",
+		"...kPPk.kPPk..",
+		"..kFFFk.kFFFk.",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(16, 16, 20), H = rgb(56, 56, 66), s = rgb(214, 210, 190), E = rgb(90, 255, 120), C = rgb(36, 34, 44), b = rgb(90, 255, 120), P = rgb(30, 28, 38), F = rgb(24, 22, 30), g = rgb(120, 255, 150) },
+}
+-- Molten Knight (Mythic, Limited): molten armour and sword
+defs.MoltenKnight = {
+	rows = {
+		"....kkkkkk....",
+		"...kHHHHHHk...",
+		"..kHHHHHHHHk..",
+		"..kssssssssk..",
+		"..kEEEEEEEEk..",
+		"..kssssssssk..",
+		"...kssssssk.x.",
+		"....kkkkkk..x.",
+		"...kCCCCCCk.x.",
+		"..kCCCCCCCCkx.",
+		"..ksCCCCCCskx.",
+		"..ksCCCCCCshhh",
+		"..kkCCbbCCkk..",
+		"...kPPPPPPk...",
+		"...kPPkkPPk...",
+		"...kPPk.kPPk..",
+		"...kPPk.kPPk..",
+		"..kFFFk.kFFFk.",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(30, 10, 6), H = rgb(70, 40, 34), s = rgb(90, 56, 46), E = rgb(255, 150, 40), C = rgb(196, 70, 30), b = rgb(255, 190, 60), P = rgb(120, 40, 24), F = rgb(60, 24, 16), x = rgb(255, 120, 40), h = rgb(80, 60, 50) },
+}
+-- a bee sent by the Hive Keeper (8 x 5)
+defs.BeeSummon = {
+	rows = {
+		"..ww....",
+		".wWw.kk.",
+		"kyKyKyyk",
+		"kyKyKyek",
+		".kkkkkk.",
+	},
+	palette = { w = rgb(226, 242, 255), W = rgb(166, 206, 240), k = rgb(34, 26, 20), y = rgb(250, 200, 40), K = rgb(70, 46, 24), e = rgb(40, 20, 60) },
+}
+
+-- ===== Episode 1 monsters (#86): their own colours (not the tier's) =====
+-- Green Slime (12 x 9); the Red Slime is the same body in red
+defs.GreenSlime = {
+	rows = {
+		"....kkkk....",
+		"..kkggggkk..",
+		".kggggglllk.",
+		"kggggggglggk",
+		"kgwkgggwkggk",
+		"kggggggggggk",
+		"kdgggggggddk",
+		".kddddddddk.",
+		"..kkkkkkkk..",
+	},
+	palette = { k = rgb(14, 60, 34), g = rgb(52, 186, 96), l = rgb(150, 236, 170), d = rgb(30, 132, 66), w = rgb(255, 255, 255) },
+}
+defs.RedSlime = {
+	rows = defs.GreenSlime.rows,
+	palette = { k = rgb(70, 14, 14), g = rgb(214, 70, 58), l = rgb(255, 170, 150), d = rgb(150, 40, 34), w = rgb(255, 255, 255) },
+}
+-- Zombie (16 x 18), facing right with its arms held out
+defs.Zombie = {
+	rows = {
+		"...kkkkkkkk.....",
+		"..khhhhhhhhk....",
+		"..khhhhhhhhk....",
+		"..khsssssshk....",
+		"..kssssssssk....",
+		"..kserssersk....",
+		"..ksssSSsssk....",
+		"..ksskkkkssk....",
+		"...kkkkkkkkkkkk.",
+		"..kcccccccsssssk",
+		"..kcccCcccsssssk",
+		"..kccCccckkkkkk.",
+		"..kcccccck......",
+		"...knnnnk.......",
+		"...knnnnk.......",
+		"...knnknk.......",
+		"...knk.knk......",
+		"...kgk.kgk......",
+	},
+	palette = {
+		k = rgb(22, 20, 26), h = rgb(46, 44, 48), s = rgb(120, 168, 92), S = rgb(88, 128, 66),
+		e = rgb(30, 28, 30), r = rgb(230, 40, 40), c = rgb(62, 112, 150), C = rgb(42, 80, 112),
+		n = rgb(84, 62, 120), g = rgb(70, 70, 82),
+	},
+}
+-- Flying Eye (16 x 10), looking right, its torn red veins trailing behind
+defs.FlyingEye = {
+	rows = {
+		"......kkkkk.....",
+		"....kkwwwwwkk...",
+		"r..kwwwwwwwwwk..",
+		".rrkwwvwwwiiiik.",
+		"rrrkwvwwwwippik.",
+		".rrkwwwvwwippik.",
+		"r..kwwwwwwwiiik.",
+		"...kwwwwwwwwwk..",
+		"....kkwwwwwkk...",
+		"......kkkkk.....",
+	},
+	palette = {
+		k = rgb(48, 16, 24), w = rgb(242, 236, 236), v = rgb(200, 50, 50), r = rgb(222, 40, 40),
+		i = rgb(64, 96, 224), p = rgb(18, 18, 40),
+	},
+}
+
+-- Crimson World monsters (stages 7-8)
+-- Crimson Madness: the zombie's body in crimson, with glowing yellow eyes
+defs.CrimsonMadness = {
+	rows = defs.Zombie.rows,
+	palette = {
+		k = rgb(40, 10, 14), h = rgb(96, 22, 32), s = rgb(204, 92, 92), S = rgb(152, 60, 62),
+		e = rgb(44, 10, 12), r = rgb(255, 226, 110), c = rgb(122, 70, 50), C = rgb(90, 50, 36),
+		n = rgb(72, 40, 40), g = rgb(52, 40, 40),
+	},
+}
+-- Crimson Mummy (12 x 16): wrapped in red bandages
+defs.CrimsonMummy = {
+	rows = {
+		"...kkkkkk...",
+		"..kbbBbbbk..",
+		"..kBbbbBbk..",
+		"..kbkkbkbk..",
+		"..kbbbBbbk..",
+		"...kbbbbk...",
+		".kkbBbbbBkk.",
+		"kbbbBbbbBbbk",
+		"kbBbbBbbbbbk",
+		"kbbBbbbBbbbk",
+		".kbbbBbbbk..",
+		".kbBbbbBbk..",
+		".kbbbkbbbk..",
+		".kbBbkbBbk..",
+		".kbbbkbbbk..",
+		".kkkk.kkkk..",
+	},
+	palette = { k = rgb(52, 14, 20), b = rgb(204, 74, 84), B = rgb(150, 40, 52) },
+}
+-- Crimson Slime: the slime's body, dark crimson
+defs.CrimsonSlime = {
+	rows = defs.GreenSlime.rows,
+	palette = { k = rgb(50, 6, 12), g = rgb(170, 30, 44), l = rgb(240, 120, 120), d = rgb(118, 16, 28), w = rgb(255, 230, 200) },
+}
+-- Crimson Spider (15 x 10), seen from above, head to the right
+defs.CrimsonSpider = {
+	rows = {
+		"...k...k.......",
+		"....k...k.kk...",
+		".kkkkkk.kkeek..",
+		"kbbbbbbkkbbbbk.",
+		"kbBbbBbbkbbbbbk",
+		"kbbBbbBbkbbbbbk",
+		"kbbbbbbkkbbbbk.",
+		".kkkkkk.kkkk...",
+		"....k...k.k....",
+		"...k...k...k...",
+	},
+	palette = { k = rgb(40, 10, 14), b = rgb(172, 62, 62), B = rgb(232, 142, 130), e = rgb(255, 210, 80) },
+}
+
+-- Dungeon Entrance monsters (stages 9-10)
+-- Angry Bones (12 x 16): a skeleton reaching forward; Armored Bones is the same body in red armour
+defs.AngryBones = {
+	rows = {
+		"...kkkkk....",
+		"..kwwwwwk...",
+		"..kwkwwkwk..",
+		"..kwwwwwwk..",
+		"...kwkwkk...",
+		"....kkk.....",
+		"..kkwwwkk...",
+		".kwkwkwkwwk.",
+		".kwkkwkk.wk.",
+		"..kwkwkk....",
+		"...kwwk.....",
+		"..kwkkwk....",
+		"..kwk.kwk...",
+		"..kwk..kwk..",
+		".kwwk..kwwk.",
+		".kkkk..kkkk.",
+	},
+	palette = { k = rgb(30, 28, 24), w = rgb(228, 222, 192) },
+}
+defs.ArmoredBones = {
+	rows = defs.AngryBones.rows,
+	palette = { k = rgb(40, 14, 14), w = rgb(178, 54, 50) },
+}
+-- Dungeon Slime: the slime's body in dungeon blue
+defs.DungeonSlime = {
+	rows = defs.GreenSlime.rows,
+	palette = { k = rgb(26, 20, 70), g = rgb(112, 100, 214), l = rgb(196, 186, 255), d = rgb(74, 62, 168), w = rgb(255, 255, 255) },
+}
+-- Cursed Skull (10 x 9): a floating skull with green eyes
+defs.CursedSkull = {
+	rows = {
+		"..kkkkkk..",
+		".kwwwwwwk.",
+		"kwwwwwwwwk",
+		"kwkkwwkkwk",
+		"kwkgwwkgwk",
+		"kwwwkkwwwk",
+		".kwwwwwwk.",
+		"..kwkwkwk.",
+		"..kkkkkkk.",
+	},
+	palette = { k = rgb(36, 32, 26), w = rgb(212, 202, 162), g = rgb(120, 255, 140) },
+}
+
+-- Underworld monsters (stages 11-12)
+-- Underworld Guardian, walking (14 x 16): a horned red demon, wings folded
+defs.GuardianWalk = {
+	rows = {
+		"...k......k...",
+		"...hk....kh...",
+		"....kkkkkk....",
+		"...krrrrrrk...",
+		"...kryrrryk...",
+		"...krrkkrrk...",
+		"....krrrrk....",
+		".wwkrrrrrrkww.",
+		"wwkrrRRrrrrkww",
+		".wkrrRRrrrrkw.",
+		"..krrrrrrrrk..",
+		"...krrkkrrk...",
+		"...krk..krk...",
+		"...krk..krk...",
+		"..kkrk..krkk..",
+		"..kkk....kkk..",
+	},
+	palette = {
+		k = rgb(42, 8, 12), h = rgb(232, 222, 200), r = rgb(212, 62, 60), R = rgb(160, 40, 40),
+		y = rgb(255, 222, 80), w = rgb(72, 40, 62),
+	},
+}
+-- Underworld Guardian, flying (16 x 11): the same demon with its wings spread
+defs.GuardianFly = {
+	rows = {
+		"ww............ww",
+		"wWw...k..k...wWw",
+		"wWWw..kkkk..wWWw",
+		"wWWWwkrrrrkwWWWw",
+		".wWWwkyrrykwWWw.",
+		"..wwwkrkkrkwww..",
+		"....krrRRrrk....",
+		"....krRRRRrk....",
+		".....krrrrk.....",
+		".....kr..rk.....",
+		"......k..k......",
+	},
+	palette = {
+		k = rgb(42, 8, 12), r = rgb(212, 62, 60), R = rgb(160, 40, 40), y = rgb(255, 222, 80),
+		w = rgb(72, 40, 62), W = rgb(116, 62, 92),
+	},
+}
+-- Lava Slime: the slime's body, molten orange
+defs.LavaSlime = {
+	rows = defs.GreenSlime.rows,
+	palette = { k = rgb(92, 30, 0), g = rgb(250, 112, 30), l = rgb(255, 214, 92), d = rgb(202, 62, 12), w = rgb(255, 242, 200) },
+}
+-- Hellbat (12 x 6): a small bat with burning wings
+defs.Hellbat = {
+	rows = {
+		"k....kk....k",
+		"ok..kook..ko",
+		"ook.kyyk.koo",
+		"oook.kk.kooo",
+		".ook....koo.",
+		"..o......o..",
+	},
+	palette = { o = rgb(232, 82, 32), k = rgb(62, 10, 10), y = rgb(255, 232, 80) },
+}
+
+-- Corruption World monsters (stages 5-6)
+-- Dark Mummy (12 x 16): purple bandages, one red eye
+defs.DarkMummy = {
+	rows = {
+		"...kkkkkk...",
+		"..kbbBbbbk..",
+		"..kBbbbBbk..",
+		"..kbrkbbbk..",
+		"..kbbbBbbk..",
+		"...kbbbbk...",
+		".kkbBbbbBkk.",
+		"kbbbBbbbBbbk",
+		"kbBbbBbbbbbk",
+		"kbbBbbbBbbbk",
+		".kbbbBbbbk..",
+		".kbBbbbBbk..",
+		".kbbbkbbbk..",
+		".kbBbkbBbk..",
+		".kbbbkbbbk..",
+		".kkkk.kkkk..",
+	},
+	palette = { k = rgb(40, 26, 46), b = rgb(156, 126, 166), B = rgb(104, 82, 118), r = rgb(232, 40, 60) },
+}
+-- Slimer (16 x 9): a flying slime with dark bat wings
+defs.Slimer = {
+	rows = {
+		"......k..k......",
+		"ww...kkkkkk...ww",
+		"wWw.kbbbbbbk.wWw",
+		"wWWkbbllbbbbkWWw",
+		".wWkbllbbbbbkWw.",
+		"..wkbbbbbbbbkw..",
+		"...kdbbbbbbdk...",
+		"....kddddddk....",
+		".....kkkkkk.....",
+	},
+	palette = {
+		k = rgb(30, 20, 62), b = rgb(102, 92, 204), l = rgb(192, 182, 242), d = rgb(70, 60, 162),
+		w = rgb(62, 62, 72), W = rgb(152, 152, 162),
+	},
+}
+-- Shadow Slime: the slime's body in shadowy purple
+defs.ShadowSlime = {
+	rows = defs.GreenSlime.rows,
+	palette = { k = rgb(30, 20, 46), g = rgb(112, 92, 142), l = rgb(192, 172, 212), d = rgb(80, 62, 110), w = rgb(222, 212, 232) },
+}
+
+-- Episode 1 bosses (#86), drawn at Config.Bosses[id].Scale
+-- King Slime (18 x 15): a big blue slime with a gold crown
+defs.KingSlime = {
+	rows = {
+		"......y.yy.y......",
+		"......yyyyyy......",
+		"......yyrryy......",
+		"......YYYYYY......",
+		"....kkkkkkkkkk....",
+		"...kbbbbbbblllk...",
+		"..kbbbbbbbbbllbk..",
+		".kbbbbbbbbbbbbbbk.",
+		".kbbwkbbbbbbwkbbk.",
+		"kbbbbbbbbbbbbbbbbk",
+		"kbbbbbbbbbbbbbbbbk",
+		"kdbbbbbbbbbbbbbbdk",
+		"kddbbbbbbbbbbbbddk",
+		".kddddddddddddddk.",
+		"..kkkkkkkkkkkkkk..",
+	},
+	palette = {
+		y = rgb(255, 210, 60), Y = rgb(190, 140, 30), r = rgb(220, 40, 70), k = rgb(18, 42, 96),
+		b = rgb(72, 142, 240), l = rgb(176, 214, 255), d = rgb(40, 92, 190), w = rgb(255, 255, 255),
+	},
+}
+-- Bee Queen (18 x 13), facing right: striped body, big wings, a stinger behind
+defs.BeeQueen = {
+	rows = {
+		"......ww..ww......",
+		".....wWWw.wWWw....",
+		".....wWWWwwWWWw...",
+		"......wWWwwWWw....",
+		"....kkkkkkkk.kkk..",
+		"...kyyKKyyKKkyyyk.",
+		"..kyyyKKyyKKkyeyyk",
+		".kyyyyKKyyKKkyyyyk",
+		"skyyyyKKyyKKkyyyk.",
+		".kyyyKKyyKKkkkkk..",
+		"..kyyKKyyKKk......",
+		"...kkkkkkkk.......",
+		".....k..k.........",
+	},
+	palette = {
+		w = rgb(226, 242, 255), W = rgb(166, 206, 240), k = rgb(34, 26, 20), y = rgb(250, 200, 40),
+		K = rgb(70, 46, 24), e = rgb(40, 20, 60), s = rgb(210, 210, 214),
+	},
+}
+
+-- Giant Worm (stage 6): a head (14 x 14) and body pieces (12 x 10) that trail behind it
+defs.WormHead = {
+	rows = {
+		"..h........h..",
+		".hh........hh.",
+		".hhk.kkkk.khh.",
+		"..kppppppppk..",
+		".kppkkkkkkppk.",
+		".kpkggggggkpk.",
+		"kppkgggkggkppk",
+		"kppkwwwwwwkppk",
+		"kpppkwwwwkpppk",
+		"kpppprrrrppppk",
+		".kpggppppggpk.",
+		".kppppppppppk.",
+		"..kPPPPPPPPk..",
+		"...kkkkkkkk...",
+	},
+	palette = {
+		h = rgb(196, 164, 104), k = rgb(42, 24, 32), p = rgb(152, 110, 122), P = rgb(112, 78, 90),
+		g = rgb(172, 204, 44), w = rgb(236, 236, 230), r = rgb(190, 60, 72),
+	},
+}
+defs.WormBody = {
+	rows = {
+		"..kkkkkkkk..",
+		".kppppppppk.",
+		"kpgkppppkgpk",
+		"kppppkkppppk",
+		"kpppkggkpppk",
+		"spppkwwkppps",
+		"kppppkkppppk",
+		"kpgkppppkgpk",
+		".kPPPPPPPPk.",
+		"..kkkkkkkk..",
+	},
+	palette = {
+		k = rgb(42, 24, 32), p = rgb(152, 110, 122), P = rgb(112, 78, 90), g = rgb(172, 204, 44),
+		w = rgb(236, 236, 230), s = rgb(70, 48, 56),
+	},
+}
+-- The Brain (stage 8, 20 x 16): a floating brain with an eye in a beating heart, tendrils below
+defs.TheBrain = {
+	rows = {
+		"...kkkkk..kkkkk.....",
+		"..kbBbbbk.kbbbBbk...",
+		".kbbBbbbbkbbbbBbbk..",
+		"kbBbbbkrrrrkbbbBbbk.",
+		"kbbbbkrrRRrrkbbbbbk.",
+		"kbBbkrrwwwwrrkbBbbk.",
+		"kbbbkrwwyywwrkbbbbk.",
+		"kbBbkrwwykwwrkbBbbk.",
+		"kbbbkrrwwwwrrkbbbbk.",
+		".kbbbkrrRRrrkbbbbk..",
+		"..kbbbkrrrrkbbbbk...",
+		"...kkkkkttkkkkk.....",
+		"...t..t.tt.t..t.....",
+		"..t...t.tt.t...t....",
+		".t...t..tt..t...t...",
+		"........tt..........",
+	},
+	palette = {
+		k = rgb(62, 20, 30), b = rgb(234, 142, 152), B = rgb(200, 100, 116), r = rgb(190, 40, 52),
+		R = rgb(140, 20, 32), w = rgb(242, 232, 222), y = rgb(232, 200, 40), t = rgb(204, 62, 72),
+	},
+}
+-- Guardian Head (stage 10, 14 x 14): a giant floating skull with glowing eyes
+defs.GuardianHead = {
+	rows = {
+		"...kkkkkkkk...",
+		"..kwwwwwwwwk..",
+		".kwwwwwwwwwwk.",
+		"kwwwwwwwwwwwwk",
+		"kwwWwwwwwwWwwk",
+		"kwkkkwwwwkkkwk",
+		"kwkkrkwwkrkkwk",
+		"kwkkkwwwwkkkwk",
+		"kwwwwwkkwwwwwk",
+		".kwwwwkkwwwwk.",
+		"..kwkwkwkwkwk.",
+		"..kwwwwwwwwwk.",
+		"...kwkwkwkwk..",
+		"....kkkkkkk...",
+	},
+	palette = { k = rgb(32, 30, 24), w = rgb(224, 220, 182), W = rgb(180, 176, 140), r = rgb(255, 70, 60) },
+}
+
+-- Golem (stage 12, 20 x 17): a stone guardian with glowing eyes, a sun on its chest and big fists
+defs.Golem = {
+	rows = {
+		".......kkkkkk.......",
+		"......kbbbbbbk......",
+		".....kbBbbbbBbk.....",
+		".....kbyybbyybk.....",
+		".....kbbbBBbbbk.....",
+		".....kbkkkkkkbk.....",
+		"......kbbbbbbk......",
+		"..kkkkkbbbbbbkkkkk..",
+		".kbbbkbbbyybbbkbbbk.",
+		"kbbBbkbbyyyybbkbBbbk",
+		"kbbbbkbbbyybbbkbbbbk",
+		"kBbbBkbbbbbbbbkBbbBk",
+		".kkkkkbbbbbbbbkkkkk.",
+		"......kbbkkbbk......",
+		".....kbbbk.kbbbk....",
+		".....kbbbk..kbbbk...",
+		"....kkkkkk..kkkkkk..",
+	},
+	palette = { k = rgb(52, 24, 10), b = rgb(188, 100, 42), B = rgb(140, 66, 24), y = rgb(255, 204, 64) },
+}
+
 -- Little gold arrow shown above the selected unit (7 x 4)
 defs.Arrow = {
 	rows = {

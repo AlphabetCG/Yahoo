@@ -33,6 +33,9 @@ local S = 4 -- screen pixels per art pixel
 -- the zoom steps S can take. The map starts at the biggest whole step that fits; the steps below 2
 -- let small screens (phones) zoom out to see the whole map
 local ZOOM_LEVELS = { 1, 1.5, 2, 3, 4, 5, 6, 7, 8 }
+-- painted maps: the zoom steps as multiples of the zoom that just fills the whole screen with the
+-- painting (zooming out stops there, so its edges are never seen)
+local PAINTED_ZOOM = { 1, 1.25, 1.5, 2, 2.5, 3 }
 local MAX_ZOOM_IN = 3 -- steps above the starting zoom
 local baseZoom = 3 -- index in ZOOM_LEVELS of the starting zoom (set by layout)
 local zoomDelta = 0
@@ -54,6 +57,7 @@ local ghost, selected
 -- the castle at the end of the path: where buildMap drew it (art pixels: x0, z0, x1, z1) and the
 -- base's health bar over it (always shown)
 local castle = nil
+local mapImages = {} -- the painting's ImageLabels (painted maps, Config.Maps[id].Image)
 
 local function track(conn)
 	table.insert(connections, conn)
@@ -81,6 +85,14 @@ end
 
 local mapHolder, entityHolder, mapScale, entityScale
 
+-- The current map's painting (Config.Maps[id].Image) and its size in art pixels, or nil
+local function paintedMap()
+	local map = Config.Maps[Config.CurrentMap]
+	local img = map and map.PathPx and map.Image
+	if not img then return nil end
+	return img, img.Size[1] * img.StudsPerPx / PXS, img.Size[2] * img.StudsPerPx / PXS
+end
+
 local function layout()
 	local size = rootFrame.AbsoluteSize
 	if size.X < 10 then return end
@@ -89,9 +101,27 @@ local function layout()
 	local freeW = size.X - rightInset
 	local availW = freeW - 40
 	local availH = size.Y - topInset - bottomInset
-	local base = math.clamp(math.min(math.floor(availW / MAP_W), math.floor(availH / MAP_H)), 2, 8)
-	baseZoom = table.find(ZOOM_LEVELS, base)
-	S = ZOOM_LEVELS[math.clamp(baseZoom + zoomDelta, 1, #ZOOM_LEVELS)]
+	local img = paintedMap()
+	if img then
+		-- the painting always fills the screen left of the unit shop, top to bottom: the smallest zoom
+		-- covers that edge to edge, and the view can't be moved past the painting's edges. (Its right edge
+		-- may stop at the shop, so nothing of the map stays hidden under the shop.)
+		zoomDelta = math.clamp(zoomDelta, 0, #PAINTED_ZOOM - 1)
+		S = math.max(freeW / MAP_W, size.Y / MAP_H) * PAINTED_ZOOM[zoomDelta + 1]
+		local halfW, halfH = MAP_W * S / 2, MAP_H * S / 2
+		local cx, cy = freeW / 2, topInset + availH / 2 -- where the map's middle sits with no pan
+		panX = math.clamp(panX, (freeW - halfW - cx) / S, (halfW - cx) / S)
+		panZ = math.clamp(panZ, (size.Y - halfH - cy) / S, (halfH - cy) / S)
+	else
+		local base = math.clamp(math.min(math.floor(availW / MAP_W), math.floor(availH / MAP_H)), 2, 8)
+		baseZoom = table.find(ZOOM_LEVELS, base)
+		S = ZOOM_LEVELS[math.clamp(baseZoom + zoomDelta, 1, #ZOOM_LEVELS)]
+	end
+	if img then
+		-- sharp pixels once a painting pixel is at least a screen pixel; smooth when it is shrunk
+		local mode = S * img.StudsPerPx / PXS >= 1 and Enum.ResamplerMode.Pixelated or Enum.ResamplerMode.Default
+		for _, label in ipairs(mapImages) do label.ResampleMode = mode end
+	end
 	originX = freeW / 2 + panX * S
 	originY = topInset + availH / 2 + panZ * S
 	mapHolder.Position = UDim2.fromOffset(originX, originY)
@@ -103,6 +133,12 @@ end
 -- ===================== MAP =====================
 -- MAP_W / MAP_H and the pan limits from the path (with room for the cave and the castle)
 local function mapSize()
+	local img, w, h = paintedMap()
+	if img then
+		MAP_W, MAP_H = math.floor(w), math.floor(h)
+		PAN_LIMIT_X, PAN_LIMIT_Z = MAP_W, MAP_H -- the real limits are set by layout (the painting's edges)
+		return
+	end
 	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
 	for _, p in ipairs(Config.GetPath()) do
 		minX, maxX = math.min(minX, p.X), math.max(maxX, p.X)
@@ -114,6 +150,95 @@ local function mapSize()
 	PAN_LIMIT_X, PAN_LIMIT_Z = MAP_W // 2, math.max(80, MAP_H // 2)
 end
 
+-- A straight line from (x0, z0) to (x1, z1) in art pixels, `width` thick (any angle)
+local function lineFrame(parent, x0, z0, x1, z1, width, color, alpha)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = alpha or 0
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromOffset((x0 + x1) / 2, (z0 + z1) / 2)
+	f.Size = UDim2.fromOffset(math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2) + width, width)
+	f.Rotation = math.deg(math.atan2(z1 - z0, x1 - x0))
+	f.Parent = parent
+	return f
+end
+
+-- A filled circle at (x, z) with radius r, in art pixels
+local function circleFrame(parent, x, z, r, color, alpha)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = alpha or 0
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromOffset(x, z)
+	f.Size = UDim2.fromOffset(r * 2, r * 2)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = f
+	f.Parent = parent
+	return f
+end
+
+-- Studio only (the debug command "mapdebug" sets workspace.MapDebug): the map's game data drawn over
+-- it, to line a painting up: path (red), platforms (blue), no-place areas (pink), placeable area (yellow)
+local function buildDebugOverlay(map)
+	if not (RunService:IsStudio() and workspace:GetAttribute("MapDebug")) then return end
+	local path = Config.GetPath()
+	local width = Config.PathWidth / PXS
+	for i = 1, #path - 1 do
+		local a, b = path[i], path[i + 1]
+		lineFrame(map, a.X / PXS, a.Z / PXS, b.X / PXS, b.Z / PXS, width, rgb(255, 40, 40), 0.45)
+	end
+	for _, hill in ipairs(Config.Hills or {}) do
+		circleFrame(map, hill.X / PXS, hill.Z / PXS, hill.Radius / PXS, rgb(60, 140, 255), 0.45)
+	end
+	for _, b in ipairs(Config.Blocked or {}) do
+		local pink = rgb(255, 60, 200)
+		if b.Line then
+			for i = 1, #b.Line - 1 do
+				local a, c = b.Line[i], b.Line[i + 1]
+				lineFrame(map, a.X / PXS, a.Y / PXS, c.X / PXS, c.Y / PXS, b.Half * 2 / PXS, pink, 0.5)
+			end
+		elseif b.Circle then
+			circleFrame(map, b.Circle.X / PXS, b.Circle.Y / PXS, b.R / PXS, pink, 0.5)
+		elseif b.Rect then
+			local r = b.Rect
+			rect(map, r.MinX / PXS, r.MinZ / PXS, (r.MaxX - r.MinX) / PXS, (r.MaxZ - r.MinZ) / PXS, pink, 0.5)
+		end
+	end
+	local bounds = Config.Bounds
+	local x0, z0, x1, z1 = bounds.MinX / PXS, bounds.MinZ / PXS, bounds.MaxX / PXS, bounds.MaxZ / PXS
+	for _, side in ipairs({ { x0, z0, x1, z0 }, { x0, z1, x1, z1 }, { x0, z0, x0, z1 }, { x1, z0, x1, z1 } }) do
+		lineFrame(map, side[1], side[2], side[3], side[4], 1, rgb(255, 230, 60), 0)
+	end
+end
+
+-- A painted map: the painting's tiles side by side, and where the base's health bar goes
+local function buildPainting(map, img, w, h)
+	table.clear(mapImages)
+	local cols, rows = img.Tiles[1], img.Tiles[2]
+	for i = 1, cols * rows do
+		local col, row = (i - 1) % cols, (i - 1) // cols
+		local label = Instance.new("ImageLabel")
+		label.Name = "Painting" .. i
+		label.BackgroundTransparency = 1
+		label.BorderSizePixel = 0
+		label.Image = img.Ids[i]
+		label.ScaleType = Enum.ScaleType.Stretch
+		label.Position = UDim2.fromOffset(-w / 2 + col * w / cols, -h / 2 + row * h / rows)
+		label.Size = UDim2.fromOffset(w / cols, h / rows)
+		label.Parent = map
+		table.insert(mapImages, label)
+	end
+	local path = Config.GetPath()
+	local last = path[#path]
+	if last then
+		local cx, cz = math.floor(last.X / PXS), math.floor(last.Z / PXS)
+		castle = { x0 = cx - 10, z0 = cz - 26, x1 = cx + 10, z1 = cz }
+	end
+end
+
 local function buildMap()
 	local rng = Random.new(1337)
 	local map = mapScaler
@@ -123,6 +248,14 @@ local function buildMap()
 	local ground = (Config.Maps[Config.CurrentMap] or {}).Ground or GRASS
 	rootFrame.BackgroundColor3 = ground
 	rect(map, -900, -650, 1800, 1300, ground)
+
+	-- a painted map whose painting is uploaded: just the painting (path, platforms and scenery are in it)
+	local img, w, h = paintedMap()
+	if img and Config.MapHasImage(Config.CurrentMap) then
+		buildPainting(map, img, w, h)
+		buildDebugOverlay(map)
+		return
+	end
 
 	local function nearPath(x, z, extra)
 		return Config.DistanceToPath(Vector3.new(x, 0, z)) < Config.PathWidth / 2 + extra
@@ -160,16 +293,27 @@ local function buildMap()
 			z1 = math.ceil(math.max(az, bz) + half),
 		})
 	end
-	for _, r in ipairs(rects) do
-		rect(map, r.x0 - 2, r.z0 - 2, r.x1 - r.x0 + 4, r.z1 - r.z0 + 4, DIRT_EDGE)
+	-- a diagonal segment (painted maps can have them) is drawn as a rotated line instead
+	local function diagonal(i)
+		local a, b = path[i], path[i + 1]
+		return math.abs(a.X - b.X) > 0.01 and math.abs(a.Z - b.Z) > 0.01
 	end
-	for _, r in ipairs(rects) do
-		rect(map, r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0, DIRT)
+	for pass = 1, 2 do
+		for i, r in ipairs(rects) do
+			local grow = pass == 1 and 2 or 0
+			local color = pass == 1 and DIRT_EDGE or DIRT
+			if diagonal(i) then
+				local a, b = path[i], path[i + 1]
+				lineFrame(map, a.X / PXS, a.Z / PXS, b.X / PXS, b.Z / PXS, half * 2 + grow * 2, color)
+			else
+				rect(map, r.x0 - grow, r.z0 - grow, r.x1 - r.x0 + grow * 2, r.z1 - r.z0 + grow * 2, color)
+			end
+		end
 	end
 	-- pebbles and cracks on the path
 	local pebble = { rgb(194, 156, 108), rgb(140, 102, 64), rgb(158, 154, 148) }
-	for _, r in ipairs(rects) do
-		local count = math.floor((r.x1 - r.x0) * (r.z1 - r.z0) / 70)
+	for i, r in ipairs(rects) do
+		local count = diagonal(i) and 0 or math.floor((r.x1 - r.x0) * (r.z1 - r.z0) / 70)
 		for _ = 1, count do
 			local px = rng:NextInteger(r.x0 + 1, r.x1 - 3)
 			local pz = rng:NextInteger(r.z0 + 1, r.z1 - 2)
@@ -241,6 +385,7 @@ local function buildMap()
 		tree.Position = UDim2.fromOffset(ax - 7, az - 24)
 		tree.Parent = map
 	end
+	buildDebugOverlay(map)
 end
 
 -- ===================== EFFECTS =====================
@@ -400,17 +545,40 @@ local function buildEnemySprite(vis)
 		holder.BackgroundTransparency = 1
 		holder.BorderSizePixel = 0
 		holder.Size = UDim2.fromOffset(0, 0)
-		holder.Position = UDim2.fromOffset(6, 12)
+		local def, w, h = vis.bossDef, vis.w, vis.h
+		local lift = def.Lift or 0 -- a hovering boss floats above its shadow
+		holder.Position = UDim2.fromOffset(w / 2, h)
 		local scale = Instance.new("UIScale")
-		scale.Scale = Config.Boss.Scale
+		scale.Scale = def.Scale
 		scale.Parent = holder
-		rect(holder, -5, -2, 10, 2, BLACK, 0.6) -- shadow
-		local sprite = PixelArt.sprite("Wisp", { tier = 99, color = Config.Boss.Color })
-		sprite.Position = UDim2.fromOffset(-6, -12)
+		rect(holder, -(w / 2 - 1), -2, w - 2, 2, BLACK, lift > 0 and 0.75 or 0.6) -- shadow
+		local sprite = PixelArt.sprite(def.Sprite or "Wisp", { tier = 99, color = def.Color })
+		sprite.Position = UDim2.fromOffset(-w / 2, -h - lift)
 		sprite.Parent = holder
+		-- a body that trails behind it (Giant Worm): pieces on the entity layer, placed every frame
+		if def.Segments and not vis.segments then
+			vis.segments, vis.trail = {}, {}
+			local sw, sh = PixelArt.size(def.Segments.Sprite)
+			for i = 1, def.Segments.Count do
+				local piece = Instance.new("Frame")
+				piece.Name = "BossSegment"
+				piece.BackgroundTransparency = 1
+				piece.BorderSizePixel = 0
+				piece.Size = UDim2.fromOffset(0, 0)
+				local pieceScale = Instance.new("UIScale")
+				pieceScale.Scale = def.Scale * (1 - 0.06 * i) -- thinner towards the tail
+				pieceScale.Parent = piece
+				local body = PixelArt.sprite(def.Segments.Sprite, { tier = 99, color = def.Color })
+				body.Position = UDim2.fromOffset(-sw / 2, -sh)
+				body.Parent = piece
+				piece.Visible = false
+				piece.Parent = entityScaler
+				vis.segments[i] = piece
+			end
+		end
 		vis.sprite = holder
 	else
-		vis.sprite = PixelArt.sprite(vis.spriteName, { tier = vis.tier, color = tierColor(vis.tier) })
+		vis.sprite = PixelArt.sprite(vis.spriteName, { tier = vis.tier, color = tierColor(vis.tier), flip = vis.facingLeft })
 	end
 	vis.sprite.Parent = vis.container
 end
@@ -447,7 +615,7 @@ local function buildBar(vis, container)
 	if boss then bw, bh, nameH, textSize = 52, 11, 10, 8 end
 	local top
 	if boss then
-		top = math.floor(12 - 12 * Config.Boss.Scale) - bh - nameH - 2
+		top = math.floor(vis.h - (vis.h + (vis.bossDef.Lift or 0)) * vis.bossDef.Scale) - bh - nameH - 2
 	else
 		top = -bh - nameH - 1
 	end
@@ -455,11 +623,11 @@ local function buildBar(vis, container)
 	root.Name = "HealthBar"
 	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
-	root.Position = UDim2.fromOffset((boss and 6 or vis.w / 2) - bw / 2, top)
+	root.Position = UDim2.fromOffset(vis.w / 2 - bw / 2, top)
 	root.Size = UDim2.fromOffset(bw, nameH + bh)
 	root.Visible = false
 	root.Parent = container
-	barText(root, 0, 0, bw, nameH, boss and Config.Boss.Name or vis.typeName, textSize)
+	barText(root, 0, 0, bw, nameH, boss and vis.bossDef.Name or vis.typeName, textSize)
 	rect(root, 0, nameH, bw, bh, BLACK)
 	rect(root, 1, nameH + 1, bw - 2, bh - 2, BAR_BACK)
 	vis.barFill = rect(root, 1, nameH + 1, bw - 2, bh - 2, BAR_FILL)
@@ -552,6 +720,7 @@ local function removeEnemy(part)
 	enemies[part] = nil
 	for _, c in ipairs(vis.conns) do c:Disconnect() end
 	if vis.container then vis.container:Destroy() end
+	for _, piece in ipairs(vis.segments or {}) do piece:Destroy() end
 	-- little pop effect, unless it just reached the end of the path
 	if (workspace:GetAttribute("State") or "") == "Playing" then
 		local path = Config.GetPath()
@@ -559,7 +728,7 @@ local function removeEnemy(part)
 		local leaked = last and (Vector2.new(vis.x, vis.z) - Vector2.new(last.X, last.Z)).Magnitude < 7
 		if not leaked then
 			if vis.boss then
-				burst(vis.x, vis.z - 8, Config.Boss.Color, 40)
+				burst(vis.x, vis.z - 8, vis.bossDef.Color, 40)
 			else
 				burst(vis.x, vis.z - 3, tierColor(vis.tier), 8)
 			end
@@ -574,9 +743,16 @@ local function addEnemy(part)
 	local typeName = part:GetAttribute("Type") or "Wisp"
 	local def = Config.EnemyTypes[typeName] or Config.EnemyTypes.Wisp
 	vis.typeName = def.Name or typeName
-	vis.spriteName = vis.boss and "Wisp" or (def.Sprite or "Wisp")
+	-- a boss: which one (Config.Bosses, the BossId attribute)
+	vis.bossDef = vis.boss and (Config.Bosses[part:GetAttribute("BossId") or ""] or Config.Boss) or nil
+	vis.spriteName = vis.boss and (vis.bossDef.Sprite or "Wisp") or (def.Sprite or "Wisp")
 	vis.w, vis.h = PixelArt.size(vis.spriteName)
-	if vis.boss then vis.w, vis.h = 12, 12 end
+	if vis.boss then
+		vis.hop = vis.bossDef.Hop == true -- a slime boss hops too
+	else
+		vis.hop = def.Hop == true          -- slimes hop along
+		vis.faces = def.Faces == true      -- turns to look the way it walks
+	end
 	vis.lift = part:GetAttribute("Flying") and 6 or 0 -- flyers float above their shadow
 	vis.maxShield = part:GetAttribute("MaxShield")
 	vis.ox, vis.oy = vis.w // 2, vis.h - 1 + vis.lift -- container offset from the feet point
@@ -634,11 +810,11 @@ local function addEnemy(part)
 	table.insert(vis.conns, part:GetAttributeChangedSignal("Health"):Connect(function()
 		updateBar(vis)
 		if vis.boss then
-			burst(vis.x, vis.z - 6, Config.Boss.Color, 3)
+			burst(vis.x, vis.z - 6, vis.bossDef.Color, 3)
 		else
 			-- hit flash (#47): a white copy of the sprite shows for a moment (made on the first hit)
 			if not vis.flash then
-				vis.flash = PixelArt.sprite(vis.spriteName, { tier = vis.tier, color = tierColor(vis.tier), silhouette = WHITE })
+				vis.flash = PixelArt.sprite(vis.spriteName, { tier = vis.tier, color = tierColor(vis.tier), silhouette = WHITE, flip = vis.facingLeft })
 				vis.flash.ZIndex = 2
 				vis.flash.Visible = false
 				vis.flash.Parent = container
@@ -1129,7 +1305,7 @@ local function enemyNear(worldPos, reach)
 	local p = Vector2.new(worldPos.X, worldPos.Z)
 	local best, bestDist = nil, math.huge
 	for _, vis in pairs(enemies) do
-		local k = vis.boss and Config.Boss.Scale or 1
+		local k = vis.boss and vis.bossDef.Scale or 1
 		local d = (p - Vector2.new(vis.x, vis.z - 2.5 * k)).Magnitude
 		if d <= reach * k and d < bestDist then
 			best, bestDist = vis, d
@@ -1157,7 +1333,11 @@ end
 
 function WorldView.zoom(delta)
 	if viewLocked then return end
-	zoomDelta = math.clamp(zoomDelta + delta, 1 - baseZoom, math.min(MAX_ZOOM_IN, #ZOOM_LEVELS - baseZoom))
+	if paintedMap() then
+		zoomDelta = math.clamp(zoomDelta + delta, 0, #PAINTED_ZOOM - 1)
+	else
+		zoomDelta = math.clamp(zoomDelta + delta, 1 - baseZoom, math.min(MAX_ZOOM_IN, #ZOOM_LEVELS - baseZoom))
+	end
 end
 
 -- Moves the map by a screen-pixel delta (drag right = the map moves right)
@@ -1198,7 +1378,48 @@ function WorldView.update(dt)
 		local status = part:GetAttribute("Status") or ""
 		local slowed = string.find(status, "Slow", 1, true) ~= nil
 		local bob = -math.floor(math.abs(math.sin(now * (slowed and 3.5 or 7) + vis.phase)) * 2.2) -- slowed: a slower bob
+		if vis.hop then
+			-- slimes: slower, higher hops
+			bob = -math.floor(math.abs(math.sin(now * (slowed and 2.5 or 5) + vis.phase)) * 4)
+		end
+		if vis.faces then
+			local dx = p.X - (vis.lastX or p.X)
+			vis.lastX = p.X
+			if math.abs(dx) > 0.02 and (dx < 0) ~= (vis.facingLeft == true) then
+				vis.facingLeft = dx < 0
+				buildEnemySprite(vis)
+				if vis.flash then vis.flash:Destroy() vis.flash = nil end -- remade facing the new way on the next hit
+			end
+		end
 		vis.container.Position = UDim2.fromOffset(px - vis.ox, pz - vis.oy + bob)
+		if vis.segments then
+			-- the body follows the way the head came: remember its points, place each piece Gap studs further back
+			local trail, seg = vis.trail, vis.bossDef.Segments
+			local last = trail[1]
+			if not last or (Vector2.new(vis.x, vis.z) - last).Magnitude > 0.4 then
+				table.insert(trail, 1, Vector2.new(vis.x, vis.z))
+				if #trail > 400 then table.remove(trail) end
+			end
+			local i, walked, prev = 1, 0, Vector2.new(vis.x, vis.z)
+			for n = 1, #vis.segments do
+				local want = n * seg.Gap
+				while i <= #trail and walked + (trail[i] - prev).Magnitude < want do
+					walked += (trail[i] - prev).Magnitude
+					prev = trail[i]
+					i += 1
+				end
+				local piece = vis.segments[n]
+				if i > #trail then
+					piece.Visible = false -- not that much path walked yet
+				else
+					local p2 = prev:Lerp(trail[i], (want - walked) / math.max((trail[i] - prev).Magnitude, 1e-6))
+					local sx, sz = math.floor(p2.X / PXS + 0.5), math.floor(p2.Y / PXS + 0.5)
+					piece.Position = UDim2.fromOffset(sx, sz + bob)
+					piece.ZIndex = 2000 + sz - 1
+					piece.Visible = true
+				end
+			end
+		end
 		vis.container.ZIndex = 2000 + pz
 		if vis.flash then vis.flash.Visible = now < (vis.flashUntil or 0) end
 
@@ -1419,6 +1640,10 @@ function WorldView.start(parent, opts)
 	castle = nil
 	buildMap()
 	buildCastleBar()
+
+	if RunService:IsStudio() then
+		track(workspace:GetAttributeChangedSignal("MapDebug"):Connect(WorldView.reloadMap))
+	end
 
 	if opts.connect ~= false then
 		-- enemies and units are the invisible parts the server creates

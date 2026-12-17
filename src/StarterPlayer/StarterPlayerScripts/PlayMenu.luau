@@ -1,6 +1,7 @@
 -- PlayMenu: the PLAY flow on the main menu.
 --   Select Mode > Select Map > Select Stage > Create Lobby (Public / Friends / Invite) or Matchmaking
 --   > lobby room: invite players, the host presses START.
+--   Story mode picks an Episode instead of a map; its stage list has NORMAL / HARD once Hard is open.
 -- Also shows lobby invites from other players. The server side is ServerScriptService.Lobby.
 -- ClientMain passes its UI helpers in (ui table), so this module looks like the rest of the game.
 
@@ -19,6 +20,7 @@ function PlayMenu.init(ui)
 	local lobby = { MyRoom = nil, Rooms = {} } -- from the server (LobbyState)
 	local screen = "Mode"
 	local selMode, selMap, selStage = nil, nil, nil
+	local selEpisode, hardMode = nil, false -- Story mode: the Episode, and whether its Hard stages are shown
 	local privacy = "Public"
 	local busy = false
 
@@ -117,7 +119,7 @@ function PlayMenu.init(ui)
 		local r = stage.Rules or {}
 		local parts = {}
 		if r.EnemySpeed then table.insert(parts, ("enemies %d%% faster"):format(math.floor((r.EnemySpeed - 1) * 100 + 0.5))) end
-		if r.EnemyHealth then table.insert(parts, ("enemies %d%% tougher"):format(math.floor((r.EnemyHealth - 1) * 100 + 0.5))) end
+		if r.EnemyHealth and math.abs(r.EnemyHealth - 1) > 0.005 then table.insert(parts, ("enemies %d%% tougher"):format(math.floor((r.EnemyHealth - 1) * 100 + 0.5))) end
 		if r.StartMoney then table.insert(parts, "start money $" .. fmt(r.StartMoney)) end
 		if r.Rarities then
 			local list = {}
@@ -135,7 +137,7 @@ function PlayMenu.init(ui)
 		local stage = Config.Stages[stageId]
 		local difficulty = Config.Difficulties[stage.Difficulty]
 		return ("%s  -  %s  -  %s"):format(
-			string.upper(Config.Modes[stage.Mode].Name),
+			string.upper(stage.Episode and Config.Episodes[stage.Episode].Name or Config.Modes[stage.Mode].Name),
 			string.upper(Config.Maps[stage.Map].Name),
 			string.upper(stage.Name) .. " (" .. string.upper(difficulty.Name) .. ")")
 	end
@@ -163,7 +165,43 @@ function PlayMenu.init(ui)
 				Color = def.Color,
 				OnClick = function()
 					selMode = mode
-					show("Map")
+					show(mode == "Story" and "Episode" or "Map")
+				end,
+			})
+		end
+	end
+
+	-- ===== Select Episode (Story mode) =====
+	local function showEpisodes()
+		title.Text = "SELECT EPISODE"
+		backButton.Visible = true
+		for i, episodeId in ipairs(Config.EpisodeOrder) do
+			local ep = Config.Episodes[episodeId]
+			local progress = profile and profile.Progress or {}
+			local stages = Config.EpisodeStages(episodeId, false)
+			local cleared = 0
+			for _, id in ipairs(stages) do
+				if progress[id] then cleared += 1 end
+			end
+			local hardText = ""
+			if Config.EpisodeHardOpen(episodeId, progress) then
+				local hardCleared = 0
+				for _, id in ipairs(Config.EpisodeStages(episodeId, true)) do
+					if progress[id] then hardCleared += 1 end
+				end
+				hardText = ("   HARD %d/%d"):format(hardCleared, #stages)
+			end
+			card(content, {
+				Position = UDim2.fromOffset(((i - 1) % 2) * 372, ((i - 1) // 2) * 150),
+				Size = UDim2.fromOffset(356, 136),
+				Title = string.upper(ep.Name),
+				Sub = ep.Desc .. "\n" .. ("%d/%d CLEARED%s"):format(cleared, #stages, hardText),
+				Color = ep.Color,
+				Cleared = cleared == #stages,
+				OnClick = function()
+					selEpisode = episodeId
+					hardMode = false
+					show("Stage")
 				end,
 			})
 		end
@@ -173,9 +211,13 @@ function PlayMenu.init(ui)
 	local function showMaps()
 		title.Text = "SELECT MAP"
 		backButton.Visible = true
-		for i, map in ipairs(Config.MapOrder) do
+		local shown = 0
+		for _, map in ipairs(Config.MapOrder) do
 			local def = Config.Maps[map]
 			local count = #Config.StagesFor(selMode, map)
+			if count == 0 then continue end -- only the maps this mode is played on
+			shown += 1
+			local i = shown
 			card(content, {
 				Position = UDim2.fromOffset(((i - 1) % 2) * 372, ((i - 1) // 2) * 150),
 				Size = UDim2.fromOffset(356, 136),
@@ -194,10 +236,35 @@ function PlayMenu.init(ui)
 
 	-- ===== Select Stage =====
 	local function showStages()
-		title.Text = string.upper(Config.Modes[selMode].Name) .. ": " .. string.upper(Config.Maps[selMap].Name)
+		local episode = selMode == "Story" and Config.Episodes[selEpisode]
+		local stageIds
+		local top = 0 -- room above the list (the NORMAL / HARD tabs)
+		if episode then
+			title.Text = string.upper(episode.Name)
+			local hardOpen = Config.EpisodeHardOpen(selEpisode, profile and profile.Progress)
+			if not hardOpen then hardMode = false end
+			if hardOpen then
+				-- NORMAL / HARD tabs: the chosen one blue
+				for i, hard in ipairs({ false, true }) do
+					local b = pixelButton(content, hard and "HARD" or "NORMAL", UDim2.fromOffset(170, 40), UDim2.fromOffset(85 + (i - 1) * 182, 20), 18)
+					setButtonColor(b, hard == hardMode and "nav" or "neutral")
+					b.MouseButton1Click:Connect(function()
+						hardMode = hard
+						say("")
+						show("Stage")
+					end)
+				end
+				top = 50
+			end
+			stageIds = Config.EpisodeStages(selEpisode, hardMode)
+		else
+			title.Text = string.upper(Config.Modes[selMode].Name) .. ": " .. string.upper(Config.Maps[selMap].Name)
+			stageIds = Config.StagesFor(selMode, selMap)
+		end
 		backButton.Visible = true
 		local list = make("ScrollingFrame", {
-			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromOffset(0, top),
+			Size = UDim2.new(1, 0, 1, -top),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ScrollBarThickness = 6,
@@ -206,7 +273,7 @@ function PlayMenu.init(ui)
 		}, content)
 		make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 		make("UIPadding", { PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 4) }, list)
-		for i, stageId in ipairs(Config.StagesFor(selMode, selMap)) do
+		for i, stageId in ipairs(stageIds) do
 			local stage = Config.Stages[stageId]
 			local difficulty = Config.Difficulties[stage.Difficulty]
 			local locked = isLocked(stageId)
@@ -218,19 +285,29 @@ function PlayMenu.init(ui)
 					stage.Rounds == 0 and "ENDLESS" or (stage.Rounds .. " ROUNDS"),
 					(("%.1f"):format(rewards):gsub("%.0$", "")), cleared and "   CLEARED" or ""),
 			}
+			if stage.Episode then
+				-- the map it is played on, and whether it ends with a boss
+				local mapDef = Config.Maps[stage.Map]
+				table.insert(lines, ('<font color="#%s">%s</font>%s'):format(
+					mapDef.Color:ToHex(), string.upper(mapDef.Name), (stage.Rules and stage.Rules.NoBoss) and "" or "   BOSS STAGE"))
+			end
 			local rules = rulesText(stage)
 			if rules ~= "" then table.insert(lines, rules) end
-			if locked then table.insert(lines, "Clear " .. Config.Stages[Config.StageRequirement(stageId)].Name .. " first") end
+			local function needText()
+				local required = Config.Stages[Config.StageRequirement(stageId)]
+				return "Clear " .. required.Name .. (required.Hard and " on Hard" or "") .. " first"
+			end
+			if locked then table.insert(lines, needText()) end
 			local c = card(list, {
-				Size = UDim2.new(1, 0, 0, 96),
-				Title = string.upper(stage.Name),
+				Size = UDim2.new(1, 0, 0, episode and 118 or 96), -- Episode stages have a map line too
+				Title = string.upper(stage.Name) .. (stage.Hard and "  (HARD)" or ""),
 				Sub = table.concat(lines, "\n"),
 				Color = difficulty.Color,
 				Locked = locked,
 				Cleared = cleared and not locked,
 				OnClick = function()
 					if locked then
-						say("Clear " .. Config.Stages[Config.StageRequirement(stageId)].Name .. " first", C.RED)
+						say(needText(), C.RED)
 						return
 					end
 					selStage = stageId
@@ -394,6 +471,7 @@ function PlayMenu.init(ui)
 		clear()
 		if name == "Mode" then showModes()
 		elseif name == "Map" then showMaps()
+		elseif name == "Episode" then showEpisodes()
 		elseif name == "Stage" then showStages()
 		elseif name == "Lobby" then showLobbyChoice()
 		elseif name == "Room" then showRoom()
@@ -402,8 +480,8 @@ function PlayMenu.init(ui)
 
 	backButton.MouseButton1Click:Connect(function()
 		say("")
-		if screen == "Map" then show("Mode")
-		elseif screen == "Stage" then show("Map")
+		if screen == "Map" or screen == "Episode" then show("Mode")
+		elseif screen == "Stage" then show(selMode == "Story" and "Episode" or "Map")
 		elseif screen == "Lobby" then show("Stage")
 		end
 	end)
@@ -495,7 +573,7 @@ function PlayMenu.init(ui)
 
 	function api.setProfile(p)
 		profile = p
-		if dim.Visible and screen == "Stage" then show("Stage") end
+		if dim.Visible and (screen == "Stage" or screen == "Episode") then show(screen) end
 	end
 
 	-- the match started / ended

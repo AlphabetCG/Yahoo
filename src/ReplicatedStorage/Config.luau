@@ -66,7 +66,7 @@ end
 -- Matchmaking > Invite players + Start.
 Config.ModeOrder = { "Story", "Infinite", "Challenge", "Raid" }
 Config.Modes = {
-	Story = { Name = "Story", Color = Color3.fromRGB(90, 170, 255), Desc = "Fixed rounds with a boss at the end. Clear a stage to unlock the next one." },
+	Story = { Name = "Story", Color = Color3.fromRGB(90, 170, 255), Desc = "Episodes of 12 stages. Clear a stage to unlock the next one; a boss every 2 stages." },
 	Infinite = { Name = "Infinite", Color = Color3.fromRGB(170, 100, 255), Desc = "Endless waves that keep getting stronger. A boss every 10 rounds." },
 	Challenge = { Name = "Challenge", Color = Color3.fromRGB(255, 150, 50), Desc = "Stages with special rules. Bigger rewards." },
 	Raid = { Name = "Raid", Color = Color3.fromRGB(240, 70, 80), Desc = "A boss every round, each one tougher than the last." },
@@ -75,10 +75,139 @@ Config.Modes = {
 -- Map = the path and hills a stage is played on. Each map has its own Path and Hills (set further
 -- down, see "Maps: paths and hills"); Ground = the colour of its grass. Config.SetMap(mapId) makes a
 -- map the current one (the server does it when a stage starts, clients when workspace.MapId changes).
-Config.MapOrder = { "Meadow", "Grove" }
+Config.MapOrder = { "Meadow", "Grove", "Forest", "ForestNight", "Corruption", "Crimson", "Dungeon", "Underworld" }
 Config.Maps = {
 	Meadow = { Name = "Sunny Meadow", Waypoints = "Waypoints", Color = Color3.fromRGB(110, 190, 80) },
 	Grove = { Name = "Twilight Grove", Color = Color3.fromRGB(80, 150, 130), Ground = Color3.fromRGB(70, 140, 104) },
+	-- Episode 1 (#82): painted maps (see "Painted maps" further down). Coordinates are in the painting's
+	-- pixels (assets/maps/<File>.png); check them in Studio with the /mapdebug chat command.
+	Forest = { Name = "Forest", Color = Color3.fromRGB(110, 200, 80), Ground = Color3.fromRGB(46, 132, 50),
+		Image = { File = "Forest", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
+		PathPx = { { 60, 248 }, { 484, 248 }, { 484, 424 }, { 210, 424 }, { 210, 792 }, { 723, 792 }, { 723, 250 },
+			{ 1032, 250 }, { 1032, 640 }, { 1382, 640 }, { 1382, 194 }, { 1445, 194 } },
+		PathWidthPx = 28,
+		HillsPx = { { 345, 330, 55 }, { 880, 372, 55 }, { 490, 690, 55 }, { 1253, 525, 58 } },
+		BlockedPx = {
+			-- the river (the bridge is part of the path, so it is covered by the path rule)
+			{ Line = { { 1163, 0 }, { 1184, 64 }, { 1180, 128 }, { 1174, 192 }, { 1178, 256 }, { 1165, 320 }, { 1151, 384 },
+				{ 1131, 448 }, { 1125, 512 }, { 1118, 576 }, { 1124, 640 }, { 1127, 704 }, { 1106, 768 }, { 1127, 832 },
+				{ 1104, 896 }, { 1107, 960 }, { 1107, 1024 } }, Width = 48 },
+		},
+		BoundsPx = { 40, 70, 1490, 950 }, -- the trees around the edges are outside
+		Boss = "KingSlime",
+		-- slimes only: Green from the start, Red ones join and become more common
+		WaveMix = {
+			{ FromRound = 1, Mix = { GreenSlime = 100 } },
+			{ FromRound = 3, Mix = { GreenSlime = 80, RedSlime = 20 } },
+			{ FromRound = 6, Mix = { GreenSlime = 60, RedSlime = 40 } },
+			{ FromRound = 10, Mix = { GreenSlime = 45, RedSlime = 55 } },
+		},
+	},
+	ForestNight = { Name = "Forest (Night)", Color = Color3.fromRGB(90, 190, 150), Ground = Color3.fromRGB(30, 72, 62),
+		Image = { File = "ForestNight", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
+		PathPx = { { 70, 812 }, { 411, 812 }, { 411, 183 }, { 740, 183 }, { 740, 536 }, { 554, 536 }, { 554, 827 }, { 1044, 827 }, { 1044, 314 }, { 1311, 314 }, { 1311, 602 }, { 1447, 602 } },
+		PathWidthPx = 28,
+		HillsPx = { { 620, 353, 59 }, { 260, 513, 59 }, { 1183, 464, 59 }, { 867, 673, 59 } },
+		BlockedPx = {
+			-- the two pine clumps in the middle and the tree stump
+			{ Circle = { 833, 304, 45 } },
+			{ Circle = { 837, 507, 40 } },
+			{ Circle = { 1280, 787, 48 } },
+			-- the pond
+			{ Rect = { 1227, 113, 1416, 213 } },
+		},
+		BoundsPx = { 60, 80, 1480, 887 },
+		Boss = "BeeQueen",
+		-- slimes and zombies, then Flying Eyes from round 5
+		WaveMix = {
+			{ FromRound = 1, Mix = { GreenSlime = 40, RedSlime = 30, Zombie = 30 } },
+			{ FromRound = 5, Mix = { RedSlime = 30, Zombie = 40, FlyingEye = 30 } },
+			{ FromRound = 9, Mix = { RedSlime = 25, Zombie = 40, FlyingEye = 35 } },
+		},
+	},
+	Corruption = { Name = "Corruption World", Color = Color3.fromRGB(140, 80, 200), Ground = Color3.fromRGB(96, 58, 138),
+		Image = { File = "Corruption", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
+		PathPx = { { 87, 216 }, { 386, 216 }, { 386, 525 }, { 192, 525 }, { 192, 806 }, { 638, 806 }, { 638, 354 }, { 936, 354 }, { 936, 756 }, { 1236, 756 }, { 1236, 216 }, { 1443, 216 } },
+		PathWidthPx = 28,
+		HillsPx = { { 287, 373, 53 }, { 424, 693, 53 }, { 780, 527, 53 }, { 1347, 540, 53 } },
+		BlockedPx = {
+			-- the two chasms (the bridges are part of the path)
+			{ Line = { { 576, 73 }, { 540, 333 }, { 553, 600 }, { 527, 827 }, { 527, 993 } }, Width = 36 },
+			{ Line = { { 1187, 60 }, { 1147, 333 }, { 1133, 600 }, { 1127, 800 }, { 1127, 967 } }, Width = 36 },
+		},
+		BoundsPx = { 73, 113, 1480, 853 },
+		Boss = "GiantWorm",
+		-- Shadow Slimes, flying Slimers from round 3, tough Dark Mummies from round 6
+		WaveMix = {
+			{ FromRound = 1, Mix = { ShadowSlime = 100 } },
+			{ FromRound = 3, Mix = { ShadowSlime = 70, Slimer = 30 } },
+			{ FromRound = 6, Mix = { ShadowSlime = 50, Slimer = 25, DarkMummy = 25 } },
+			{ FromRound = 10, Mix = { ShadowSlime = 40, Slimer = 25, DarkMummy = 35 } },
+		},
+	},
+	Crimson = { Name = "Crimson World", Color = Color3.fromRGB(210, 50, 50), Ground = Color3.fromRGB(118, 30, 34),
+		Image = { File = "Crimson", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
+		PathPx = { { 73, 784 }, { 354, 784 }, { 354, 289 }, { 637, 289 }, { 637, 606 }, { 843, 606 }, { 843, 163 }, { 1154, 163 }, { 1154, 470 }, { 1022, 470 }, { 1022, 830 }, { 1376, 830 }, { 1376, 413 }, { 1451, 407 } },
+		PathWidthPx = 30,
+		HillsPx = { { 233, 540, 61 }, { 504, 453, 61 }, { 1000, 320, 61 }, { 1227, 687, 61 } },
+		BlockedPx = {
+			-- the two blood pools
+			{ Rect = { 160, 109, 307, 180 } },
+			{ Rect = { 1173, 893, 1327, 967 } },
+		},
+		BoundsPx = { 107, 100, 1493, 887 },
+		Boss = "TheBrain",
+		-- Crimson Madness and slimes, fast spiders from round 3, mummies from round 6
+		WaveMix = {
+			{ FromRound = 1, Mix = { CrimsonMadness = 60, CrimsonSlime = 40 } },
+			{ FromRound = 3, Mix = { CrimsonMadness = 45, CrimsonSlime = 30, CrimsonSpider = 25 } },
+			{ FromRound = 6, Mix = { CrimsonMadness = 35, CrimsonSlime = 20, CrimsonSpider = 25, CrimsonMummy = 20 } },
+			{ FromRound = 10, Mix = { CrimsonMadness = 30, CrimsonSlime = 15, CrimsonSpider = 25, CrimsonMummy = 30 } },
+		},
+	},
+	Dungeon = { Name = "Dungeon Entrance (Night)", Color = Color3.fromRGB(130, 145, 255), Ground = Color3.fromRGB(30, 52, 62),
+		Image = { File = "Dungeon", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
+		PathPx = { { 53, 496 }, { 292, 496 }, { 292, 220 }, { 598, 220 }, { 598, 696 }, { 409, 696 }, { 409, 856 }, { 907, 856 }, { 907, 392 }, { 1209, 392 }, { 1209, 696 }, { 1426, 696 }, { 1426, 251 } },
+		PathWidthPx = 32,
+		HillsPx = { { 440, 387, 61 }, { 713, 751, 61 }, { 1060, 560, 61 }, { 1320, 387, 61 } },
+		BlockedPx = {
+			-- the broken pillars inside the walls
+			{ Circle = { 1277, 211, 24 } },
+			{ Circle = { 1363, 860, 24 } },
+			{ Circle = { 127, 813, 24 } },
+			{ Circle = { 167, 847, 24 } },
+		},
+		BoundsPx = { 93, 187, 1500, 880 },
+		Boss = "GuardianHead",
+		-- Angry Bones and slimes, flying Cursed Skulls from round 3, shielded Armored Bones from round 6
+		WaveMix = {
+			{ FromRound = 1, Mix = { AngryBones = 60, DungeonSlime = 40 } },
+			{ FromRound = 3, Mix = { AngryBones = 45, DungeonSlime = 30, CursedSkull = 25 } },
+			{ FromRound = 6, Mix = { AngryBones = 35, DungeonSlime = 20, CursedSkull = 25, ArmoredBones = 20 } },
+			{ FromRound = 10, Mix = { AngryBones = 30, DungeonSlime = 15, CursedSkull = 25, ArmoredBones = 30 } },
+		},
+	},
+	Underworld = { Name = "Underworld", Color = Color3.fromRGB(255, 120, 40), Ground = Color3.fromRGB(52, 36, 50),
+		Image = { File = "Underworld", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
+		PathPx = { { 64, 227 }, { 337, 504 }, { 163, 794 }, { 488, 835 }, { 570, 843 }, { 732, 520 }, { 552, 262 }, { 922, 162 }, { 1124, 431 }, { 933, 711 }, { 1206, 860 }, { 1404, 580 }, { 1288, 348 }, { 1430, 237 } },
+		PathWidthPx = 29,
+		HillsPx = { { 133, 493, 69 }, { 467, 667, 69 }, { 771, 340, 69 }, { 1211, 573, 69 } },
+		BlockedPx = {
+			-- the two lava cracks (the bridges are part of the path)
+			{ Line = { { 260, 660 }, { 320, 747 }, { 360, 780 }, { 393, 853 }, { 400, 933 } }, Width = 36 },
+			{ Line = { { 1200, 113 }, { 1160, 200 }, { 1107, 267 }, { 1093, 347 }, { 1067, 413 }, { 1053, 467 }, { 1013, 533 }, { 993, 573 } }, Width = 36 },
+			-- the lava fall
+			{ Rect = { 107, 0, 207, 147 } },
+		},
+		BoundsPx = { 53, 127, 1480, 853 },
+		Boss = "Golem",
+		-- lava slimes, walking guardians and fast Hellbats; flying guardians from round 4
+		WaveMix = {
+			{ FromRound = 1, Mix = { LavaSlime = 50, UnderworldGuardian = 30, Hellbat = 20 } },
+			{ FromRound = 4, Mix = { LavaSlime = 30, UnderworldGuardian = 30, Hellbat = 25, FlyingGuardian = 15 } },
+			{ FromRound = 8, Mix = { LavaSlime = 20, UnderworldGuardian = 30, Hellbat = 25, FlyingGuardian = 25 } },
+		},
+	},
 }
 
 -- Difficulty multiplies enemy health / speed and the stage rewards
@@ -90,14 +219,11 @@ Config.Difficulties = {
 }
 
 -- Stages. Rounds = 0 means endless (Infinite). Order = position in the stage list of its mode + map.
--- Story stages unlock in Order (clear stage 1 to unlock stage 2...).
+-- Story stages are the Episodes' stages (made below, see Config.Episodes); they unlock in Order.
 -- Rules (optional): EnemyHealth / EnemySpeed (multipliers), StartMoney, Rarities = { Epic = true } (only
 --   those rarities can be placed), BossEvery (a boss every N rounds), BossHealth (multiplier),
---   EscortShare (Raid: how much of a normal wave walks with each boss).
+--   EscortShare (Raid: how much of a normal wave walks with each boss), NoBoss (no boss on the last round).
 Config.Stages = {
-	Story_Meadow_1 = { Mode = "Story", Map = "Meadow", Order = 1, Name = "Stage 1", Difficulty = "Normal", Rounds = 15 },
-	Story_Meadow_2 = { Mode = "Story", Map = "Meadow", Order = 2, Name = "Stage 2", Difficulty = "Hard", Rounds = 15 },
-	Story_Meadow_3 = { Mode = "Story", Map = "Meadow", Order = 3, Name = "Stage 3", Difficulty = "Nightmare", Rounds = 15 },
 	Infinite_Meadow = { Mode = "Infinite", Map = "Meadow", Order = 1, Name = "Endless", Difficulty = "Normal", Rounds = 0,
 		Rules = { BossEvery = 10 } },
 	Challenge_Meadow_Speed = { Mode = "Challenge", Map = "Meadow", Order = 1, Name = "Speed Rush", Difficulty = "Hard", Rounds = 10,
@@ -108,21 +234,60 @@ Config.Stages = {
 		Rules = { StartMoney = 300 }, Rewards = 1.3 },
 	Raid_Meadow_1 = { Mode = "Raid", Map = "Meadow", Order = 1, Name = "Wisp King Raid", Difficulty = "Hard", Rounds = 5,
 		Rules = { BossEvery = 1, BossHealth = 0.6, EscortShare = 0.3 }, Rewards = 1.6 },
-	-- Twilight Grove: the second map (its own path and hills). UnitDrops = { Unit = chance } on a clear (#25)
-	Story_Grove_1 = { Mode = "Story", Map = "Grove", Order = 1, Name = "Stage 1", Difficulty = "Normal", Rounds = 15, Rewards = 1.2 },
-	Story_Grove_2 = { Mode = "Story", Map = "Grove", Order = 2, Name = "Stage 2", Difficulty = "Hard", Rounds = 15, Rewards = 1.2 },
-	Story_Grove_3 = { Mode = "Story", Map = "Grove", Order = 3, Name = "Stage 3", Difficulty = "Nightmare", Rounds = 15, Rewards = 1.2,
-		UnitDrops = { EclipseKnight = 0.01 } },
+	-- Twilight Grove: the second map (its own path and hills). A stage can drop units on a clear (#25):
+	-- UnitDrops = { Unit = chance }
 	Infinite_Grove = { Mode = "Infinite", Map = "Grove", Order = 1, Name = "Endless", Difficulty = "Normal", Rounds = 0,
 		Rules = { BossEvery = 10 } },
 }
-Config.DefaultStage = "Story_Meadow_1"
 
--- Stages of a mode on a map, in Order
+-- ===== Episodes (Story mode, #83) =====
+-- An Episode is a run of stages played in order on changing maps (Maps[i] is the map of stages
+-- 2i - 1 and 2i). The even stages end with a boss; the odd ones have none. Each stage exists twice:
+--   "<Episode>_<NN>"       Normal
+--   "<Episode>_<NN>_Hard"  Hard: opens after the last Normal stage is cleared, then in order too
+-- Enemies get tougher (HealthStep more per stage) and rewards bigger (RewardStep more per stage).
+Config.EpisodeOrder = { "Ep1" }
+Config.Episodes = {
+	Ep1 = {
+		Name = "Episode 1",
+		Desc = "From the forest to the Underworld",
+		Color = Color3.fromRGB(110, 200, 80),
+		Maps = { "Forest", "ForestNight", "Corruption", "Crimson", "Dungeon", "Underworld" },
+		Rounds = 15,
+		HealthStep = 0.12,  -- enemy health +12 % per stage (stage 12: x2.32)
+		RewardStep = 0.08,  -- rewards +8 % per stage...
+		BossRewards = 0.2,  -- ...and +20 % more on boss stages
+	},
+}
+
+-- The id of stage `order` of an Episode (Hard = true: its Hard version)
+function Config.EpisodeStageId(episodeId, order, hard)
+	return ("%s_%02d%s"):format(episodeId, order, hard and "_Hard" or "")
+end
+
+for _, episodeId in ipairs(Config.EpisodeOrder) do
+	local ep = Config.Episodes[episodeId]
+	for order = 1, #ep.Maps * 2 do
+		local boss = order % 2 == 0
+		for _, hard in ipairs({ false, true }) do
+			Config.Stages[Config.EpisodeStageId(episodeId, order, hard)] = {
+				Mode = "Story", Episode = episodeId, Order = order, Hard = hard,
+				Map = ep.Maps[(order + 1) // 2], Name = "Stage " .. order,
+				Difficulty = hard and "Hard" or "Normal", Rounds = ep.Rounds,
+				Rewards = 1 + ep.RewardStep * (order - 1) + (boss and ep.BossRewards or 0),
+				Rules = { EnemyHealth = 1 + ep.HealthStep * (order - 1), NoBoss = not boss or nil },
+			}
+		end
+	end
+end
+
+Config.DefaultStage = Config.EpisodeStageId("Ep1", 1)
+
+-- Stages of a mode on a map, in Order (Story stages are listed by Episode instead: EpisodeStages)
 function Config.StagesFor(mode, map)
 	local list = {}
 	for id, stage in pairs(Config.Stages) do
-		if stage.Mode == mode and stage.Map == map then
+		if stage.Mode == mode and stage.Map == map and not stage.Episode then
 			table.insert(list, id)
 		end
 	end
@@ -130,16 +295,30 @@ function Config.StagesFor(mode, map)
 	return list
 end
 
--- The Story stage that must be cleared first (nil = always open)
+-- The stages of an Episode in order: the Normal ones, or the Hard ones
+function Config.EpisodeStages(episodeId, hard)
+	local list = {}
+	local ep = Config.Episodes[episodeId]
+	for order = 1, ep and #ep.Maps * 2 or 0 do
+		table.insert(list, Config.EpisodeStageId(episodeId, order, hard))
+	end
+	return list
+end
+
+-- The stage that must be cleared first (nil = always open): the one before it in its Episode; Hard
+-- stage 1 needs the last Normal stage
 function Config.StageRequirement(stageId)
 	local stage = Config.Stages[stageId]
-	if not stage or stage.Mode ~= "Story" or stage.Order <= 1 then return nil end
-	for id, other in pairs(Config.Stages) do
-		if other.Mode == stage.Mode and other.Map == stage.Map and other.Order == stage.Order - 1 then
-			return id
-		end
-	end
+	if not stage or not stage.Episode then return nil end
+	if stage.Order > 1 then return Config.EpisodeStageId(stage.Episode, stage.Order - 1, stage.Hard) end
+	if stage.Hard then return Config.EpisodeStageId(stage.Episode, #Config.Episodes[stage.Episode].Maps * 2) end
 	return nil
+end
+
+-- Is the Episode's Hard mode open? (its last Normal stage cleared; `progress` = profile.Progress)
+function Config.EpisodeHardOpen(episodeId, progress)
+	local ep = Config.Episodes[episodeId]
+	return ep ~= nil and progress ~= nil and progress[Config.EpisodeStageId(episodeId, #ep.Maps * 2)] == true
 end
 
 -- ===== Lobbies =====
@@ -180,6 +359,79 @@ Config.Maps.Grove.Hills = {
 	{ X = 30, Z = -10, Radius = 6 },
 	{ X = 70, Z = 0, Radius = 6 },
 }
+
+-- ===== Painted maps (#84) =====
+-- A map with Image is a painting (uploaded in halves, see MapImages) instead of a map drawn in code.
+-- Everything on it is given in the painting's pixels (x right, y down, (0, 0) = top left):
+--   Image = { File, Size = { w, h }, Tiles = { cols, rows }, OffsetPx = { x, y }, StudsPerPx }
+--     File = assets/maps/<File>.png. Tiles = how it is cut for uploading (Roblox shrinks images over
+--     1024 px): assets/maps/<File>_1.png, _2.png... left to right, then top to bottom. OffsetPx = added to
+--     every coordinate below (the paintings were made bigger around their first version, which the
+--     coordinates were measured on). StudsPerPx = how big one painting pixel is in the world (0.15: a
+--     1856 px painting is 278 studs wide)
+--   PathPx = { { x, y }, ... }   the path's corners, from the spawn to the base
+--   PathWidthPx                  how wide the painted path is (units can't stand on it)
+--   HillsPx = { { x, y, r } }    the round platforms (only units that hit air stand on them)
+--   BlockedPx                    where units can't be placed: { Line = { { x, y }... }, Width } (rivers,
+--                                cracks), { Circle = { x, y, r } } (pools), { Rect = { x0, y0, x1, y1 } } (walls)
+--   BoundsPx = { x0, y0, x1, y1 }  where units can be placed at all
+-- They are turned into studs (Path, Hills, Blocked, Bounds, PathWidth) right below.
+Config.DefaultBounds = Config.Bounds
+Config.DefaultPathWidth = Config.PathWidth
+Config.Blocked = {}
+
+-- Uploaded image ids of the painting tiles (assets/maps/<File>_1.png ... _4.png, in that order). Any "" =
+-- not uploaded yet: the map is drawn in code on the painting's path.
+Config.MapImages = {
+	Forest = { "rbxassetid://131770602453272", "rbxassetid://96109045374151", "rbxassetid://102649844050675", "rbxassetid://83737761827697" },
+	ForestNight = { "rbxassetid://94919635373979", "rbxassetid://111124257740112", "rbxassetid://111032113556918", "rbxassetid://74820923331932" },
+	Corruption = { "rbxassetid://90741811417888", "rbxassetid://78962551063167", "rbxassetid://101238081547624", "rbxassetid://125667551168691" },
+	Crimson = { "rbxassetid://82778811535482", "rbxassetid://120619457216087", "rbxassetid://129699792371989", "rbxassetid://114418785597742" },
+	Dungeon = { "rbxassetid://92518930179306", "rbxassetid://74671284069108", "rbxassetid://78120482361735", "rbxassetid://105122005061944" },
+	Underworld = { "rbxassetid://102271371707060", "rbxassetid://99132038034780", "rbxassetid://70519427186230", "rbxassetid://81388810426393" },
+}
+
+for _, map in pairs(Config.Maps) do
+	local img = map.Image
+	if img and map.PathPx then
+		local s, cx, cy = img.StudsPerPx, img.Size[1] / 2, img.Size[2] / 2
+		local ox, oy = (img.OffsetPx or { 0, 0 })[1], (img.OffsetPx or { 0, 0 })[2]
+		local function x(v) return (v + ox - cx) * s end
+		local function z(v) return (v + oy - cy) * s end
+		img.Tiles = img.Tiles or { 2, 1 }
+		img.Ids = Config.MapImages[img.File] or {}
+		map.Path = {}
+		for _, p in ipairs(map.PathPx) do table.insert(map.Path, { x(p[1]), z(p[2]) }) end
+		map.Hills = {}
+		for _, h in ipairs(map.HillsPx or {}) do table.insert(map.Hills, { X = x(h[1]), Z = z(h[2]), Radius = h[3] * s }) end
+		map.Blocked = {}
+		for _, b in ipairs(map.BlockedPx or {}) do
+			if b.Line then
+				local points = {}
+				for _, p in ipairs(b.Line) do table.insert(points, Vector2.new(x(p[1]), z(p[2]))) end
+				table.insert(map.Blocked, { Line = points, Half = (b.Width or 20) * s / 2 })
+			elseif b.Circle then
+				table.insert(map.Blocked, { Circle = Vector2.new(x(b.Circle[1]), z(b.Circle[2])), R = b.Circle[3] * s })
+			elseif b.Rect then
+				table.insert(map.Blocked, { Rect = { MinX = x(b.Rect[1]), MinZ = z(b.Rect[2]), MaxX = x(b.Rect[3]), MaxZ = z(b.Rect[4]) } })
+			end
+		end
+		local bp = map.BoundsPx or { -ox, -oy, img.Size[1] - ox, img.Size[2] - oy }
+		map.Bounds = { MinX = x(bp[1]), MinZ = z(bp[2]), MaxX = x(bp[3]), MaxZ = z(bp[4]) }
+		map.PathWidth = (map.PathWidthPx or 28) * s
+	end
+end
+
+-- Is the painted map's image uploaded? (every tile)
+function Config.MapHasImage(mapId)
+	local img = Config.Maps[mapId] and Config.Maps[mapId].Image
+	if not img or not img.Ids or #img.Ids < img.Tiles[1] * img.Tiles[2] then return false end
+	for _, id in ipairs(img.Ids) do
+		if id == "" then return false end
+	end
+	return true
+end
+
 Config.CurrentMap = "Meadow"
 
 -- ===== Units (towers) =====
@@ -216,7 +468,7 @@ Config.CurrentMap = "Meadow"
 -- Type = optional, what the unit does instead of (or besides) shooting (see Config.UnitTypes): "Farm",
 --   "Buffer", "Summoner" or "Wipe". Without it the unit attacks normally.
 -- Unobtainable = true: never drops from a banner (Lord Moon: given to developers only).
-Config.UnitOrder = { "Herobrine", "Roy", "Slinger", "Zaruto", "Fluffy", "Ichitoe", "FlowerMage", "Skyhunter", "Voidseer", "PuppetNinja", "Longshot", "EclipseKnight", "LordMoon" }
+Config.UnitOrder = { "Herobrine", "Roy", "Slinger", "Zaruto", "Fluffy", "Ichitoe", "FlowerMage", "Skyhunter", "Voidseer", "PuppetNinja", "Longshot", "TrailGuide", "BlastMiner", "StarCaller", "HiveKeeper", "BoneWarden", "MoltenKnight", "EclipseKnight", "LordMoon" }
 
 -- Uploaded image ids ("rbxassetid://...") of the PNGs in assets/units/ (<Name>_4x.png: the character
 -- cropped from artifacts/, 4 image pixels per art pixel). "" = not uploaded yet: the grid is drawn.
@@ -250,6 +502,7 @@ Config.UnitTypes = { Farm = true, Buffer = true, Summoner = true, Wipe = true }
 -- Summons walking the path (drawn by the client from workspace.Summons)
 Config.Summons = {
 	Puppet = { Name = "Puppet", Sprite = "PuppetNinjaPuppet", Speed = 7, Radius = 2 },
+	Bee = { Name = "Bees", Sprite = "BeeSummon", Speed = 9, Radius = 1.5 }, -- the Hive Keeper's
 }
 -- Sprites that are not units but are drawn from an uploaded image (PixelArt looks here too)
 Config.Sprites = {
@@ -446,8 +699,117 @@ Config.Units = {
 				Attack = { Kind = "Line", Width = 4, MaxHits = 5 } },
 		},
 	},
-	-- Mythic, LIMITED (the Launch banner's featured Mythic; also a rare drop of Twilight Grove stage 3):
+	-- Mythic, LIMITED (the Launch banner's featured Mythic; that banner has ended, so no source for now):
 	-- heavy splash slashes that set enemies on fire
+	-- ===== Episode 1 units (#87): drawn from PixelArt grids; from the banners only =====
+	-- Rare, Hybrid: quick arrows at ground and Flying enemies
+	TrailGuide = {
+		DisplayName = "Trail Guide",
+		Rarity = "Rare",
+		Cost = 350,
+		Targets = "Both",
+		BeamColor = Color3.fromRGB(230, 200, 140),
+		Levels = {
+			{ Damage = 2, Range = 26, Cooldown = 0.55 },
+			{ Cost = 300, Name = "Sharp Arrows", Damage = 2, Range = 28, Cooldown = 0.48 },
+			{ Cost = 600, Name = "Longbow", Damage = 3, Range = 30, Cooldown = 0.45 },
+			{ Cost = 1200, Name = "Twin Arrows", Damage = 4, Range = 32, Cooldown = 0.38 },
+			{ Cost = 2400, Name = "Hunter's Volley", Damage = 5, Range = 34, Cooldown = 0.3 },
+		},
+	},
+	-- Rare, splash: bombs that hit a small area; the last refine sets them on fire
+	BlastMiner = {
+		DisplayName = "Blast Miner",
+		Rarity = "Rare",
+		Cost = 450,
+		BeamColor = Color3.fromRGB(255, 160, 60),
+		Levels = {
+			{ Damage = 3, Range = 20, Cooldown = 1.1, Attack = { Kind = "Splash", Radius = 4, SplashPct = 0.5 } },
+			{ Cost = 350, Name = "Bigger Fuse", Damage = 4, Range = 21, Cooldown = 1 },
+			{ Cost = 700, Name = "Double Charge", Damage = 5, Range = 22, Cooldown = 0.95,
+				Attack = { Kind = "Splash", Radius = 5, SplashPct = 0.5 } },
+			{ Cost = 1400, Name = "Dynamite", Damage = 7, Range = 23, Cooldown = 0.9 },
+			{ Cost = 2800, Name = "Mega Blast", Damage = 10, Range = 25, Cooldown = 0.85,
+				Ability = { Kind = "Burn", Dps = 1, Duration = 2 }, Attack = { Kind = "Splash", Radius = 6, SplashPct = 0.6 } },
+		},
+	},
+	-- Epic, Hybrid, line: star beams through a row of enemies; the last refine slows them
+	StarCaller = {
+		DisplayName = "Star Caller",
+		Rarity = "Epic",
+		Cost = 600,
+		Targets = "Both",
+		BeamColor = Color3.fromRGB(255, 226, 90),
+		Projectile = "Beam",
+		Levels = {
+			{ Damage = 3, Range = 30, Cooldown = 0.9, Attack = { Kind = "Line", Width = 3, MaxHits = 3 } },
+			{ Cost = 500, Name = "Shooting Star", Damage = 4, Range = 32, Cooldown = 0.85 },
+			{ Cost = 1000, Name = "Star Lance", Damage = 6, Range = 34, Cooldown = 0.8,
+				Attack = { Kind = "Line", Width = 3, MaxHits = 4 } },
+			{ Cost = 2000, Name = "Constellation", Damage = 9, Range = 36, Cooldown = 0.75 },
+			{ Cost = 3800, Name = "Starfall", Damage = 13, Range = 40, Cooldown = 0.7,
+				Ability = { Kind = "Slow", Pct = 0.25, Duration = 1 }, Attack = { Kind = "Line", Width = 4, MaxHits = 6 } },
+		},
+	},
+	-- Epic, Summoner: sends bees back along the path (they hit Flying enemies too)
+	HiveKeeper = {
+		DisplayName = "Hive Keeper",
+		Rarity = "Epic",
+		Type = "Summoner",
+		Summon = "Bee",
+		Cost = 650,
+		BeamColor = Color3.fromRGB(250, 200, 40),
+		Levels = {
+			{ Damage = 20, Range = 12, Cooldown = 8 },
+			{ Cost = 500, Name = "Busy Bees", Damage = 30, Range = 12, Cooldown = 7.5 },
+			{ Cost = 1000, Name = "Honey Guard", Damage = 45, Range = 12, Cooldown = 7 },
+			{ Cost = 2000, Name = "Royal Jelly", Damage = 65, Range = 12, Cooldown = 6.5 },
+			{ Cost = 3800, Name = "Swarm", Damage = 90, Range = 12, Cooldown = 6 },
+		},
+	},
+	-- Legendary, Hybrid, support: a chilling pulse around it hits and slows every enemy in range
+	BoneWarden = {
+		DisplayName = "Bone Warden",
+		Rarity = "Legendary",
+		Cost = 850,
+		PlaceLimit = 2,
+		Targets = "Both",
+		BeamColor = Color3.fromRGB(120, 255, 150),
+		Levels = {
+			{ Damage = 2, Range = 18, Cooldown = 1.2, Attack = { Kind = "Circle", MaxHits = 8 },
+				Ability = { Kind = "Slow", Pct = 0.2, Duration = 1.2 } },
+			{ Cost = 700, Name = "Grave Chill", Damage = 3, Range = 20, Cooldown = 1.1,
+				Ability = { Kind = "Slow", Pct = 0.25, Duration = 1.2 } },
+			{ Cost = 1400, Name = "Soul Lantern", Damage = 4, Range = 22, Cooldown = 1,
+				Ability = { Kind = "Slow", Pct = 0.3, Duration = 1.3 } },
+			{ Cost = 2800, Name = "Bone Prison", Damage = 6, Range = 24, Cooldown = 0.9,
+				Ability = { Kind = "Slow", Pct = 0.35, Duration = 1.4 } },
+			{ Cost = 5000, Name = "Warden's Toll", Damage = 9, Range = 28, Cooldown = 0.8,
+				Ability = { Kind = "Slow", Pct = 0.4, Duration = 1.5 } },
+		},
+	},
+	-- Mythic, Limited (the Episode 1 banner): molten sword sweeps in a cone and sets enemies on fire
+	MoltenKnight = {
+		DisplayName = "Molten Knight",
+		Rarity = "Mythic",
+		Limited = true,
+		Cost = 1200,
+		PlaceLimit = 2,
+		BeamColor = Color3.fromRGB(255, 120, 40),
+		Projectile = "SlashArc",
+		Levels = {
+			{ Damage = 16, Range = 22, Cooldown = 0.9, Attack = { Kind = "Cone", Angle = 70, MaxHits = 4 },
+				Ability = { Kind = "Burn", Dps = 2, Duration = 2 } },
+			{ Cost = 1000, Name = "Ember Edge", Damage = 22, Range = 24, Cooldown = 0.85,
+				Ability = { Kind = "Burn", Dps = 2, Duration = 2 } },
+			{ Cost = 2000, Name = "Lava Cleave", Damage = 32, Range = 26, Cooldown = 0.75,
+				Ability = { Kind = "Burn", Dps = 3, Duration = 2.5 } },
+			{ Cost = 4000, Name = "Magma Heart", Damage = 46, Range = 28, Cooldown = 0.65,
+				Ability = { Kind = "Burn", Dps = 4, Duration = 2.5 }, Attack = { Kind = "Cone", Angle = 90, MaxHits = 6 } },
+			{ Cost = 7000, Name = "Molten Wrath", Damage = 66, Range = 30, Cooldown = 0.55,
+				Ability = { Kind = "Burn", Dps = 6, Duration = 3 } },
+		},
+	},
 	EclipseKnight = {
 		DisplayName = "Eclipse Knight",
 		Rarity = "Mythic",
@@ -537,7 +899,8 @@ function Config.UnitSummary(unitName, stats)
 	elseif kind == "Buffer" then
 		return ("BUFF +%d%%  DMG %s"):format(math.floor((stats.Buff or 0) * 100 + 0.5), num(stats.Damage))
 	elseif kind == "Summoner" then
-		return ("PUPPET %s HP  EVERY %ss"):format(num(stats.Damage), num(stats.Cooldown))
+		local summon = Config.Summons[(Config.Units[unitName] or {}).Summon or ""]
+		return ("%s %s HP  EVERY %ss"):format(string.upper(summon and summon.Name or "SUMMON"), num(stats.Damage), num(stats.Cooldown))
 	elseif kind == "Wipe" then
 		return ("KILLS ALL EVERY %ss"):format(num(stats.Cooldown))
 	end
@@ -687,17 +1050,44 @@ Config.Tiers = {
 --   Shield = share of its max HP as a shield that must be broken first (shield damage pays no money),
 --   Flying = only Air / Hybrid units (Targets) can hit it; it flies over the line (doesn't queue, nobody queues
 --   behind it). Overtakes = walks the path but passes other enemies (no queueing, nobody queues behind it).
---   Sprite = which PixelArt sprite is drawn.
+--   Sprite = which PixelArt sprite is drawn. Episode monsters have their own colours (the tier still sets
+--   their health and speed); Hop = hops along (slimes); Faces = looks the way it walks (the sprite is
+--   flipped when it walks left).
 Config.EnemyTypes = {
 	Wisp = { Name = "Wisp", Sprite = "Wisp", Health = 1, Speed = 1 },
 	Runner = { Name = "Runner", Sprite = "Runner", Health = 0.5, Speed = 1.7, Size = 0.8, Overtakes = true },
 	Tank = { Name = "Tank", Sprite = "Tank", Health = 3, Speed = 0.6, Size = 1.3, Lives = 2 },
 	Shielded = { Name = "Shielded", Sprite = "Wisp", Health = 1, Speed = 0.9, Shield = 0.5 },
 	Flying = { Name = "Flyer", Sprite = "Flyer", Health = 0.8, Speed = 1.2, Flying = true },
+	-- Episode 1 monsters (#86)
+	GreenSlime = { Name = "Green Slime", Sprite = "GreenSlime", Health = 1, Speed = 1, Hop = true },
+	RedSlime = { Name = "Red Slime", Sprite = "RedSlime", Health = 2, Speed = 0.8, Size = 1.1, Hop = true },
+	Zombie = { Name = "Zombie", Sprite = "Zombie", Health = 3, Speed = 0.6, Size = 1.3, Lives = 2, Faces = true },
+	FlyingEye = { Name = "Flying Eye", Sprite = "FlyingEye", Health = 0.8, Speed = 1.2, Flying = true, Faces = true },
+	-- Corruption World (stages 5-6)
+	ShadowSlime = { Name = "Shadow Slime", Sprite = "ShadowSlime", Health = 1.3, Speed = 1, Hop = true },
+	Slimer = { Name = "Slimer", Sprite = "Slimer", Health = 0.9, Speed = 1.2, Flying = true },
+	DarkMummy = { Name = "Dark Mummy", Sprite = "DarkMummy", Health = 3.2, Speed = 0.6, Size = 1.3, Lives = 2, Faces = true },
+	-- Crimson World (stages 7-8)
+	CrimsonMadness = { Name = "Crimson Madness", Sprite = "CrimsonMadness", Health = 1.2, Speed = 1, Faces = true },
+	CrimsonSlime = { Name = "Crimson Slime", Sprite = "CrimsonSlime", Health = 1.5, Speed = 0.9, Hop = true },
+	CrimsonSpider = { Name = "Crimson Spider", Sprite = "CrimsonSpider", Health = 0.6, Speed = 1.7, Size = 0.8, Overtakes = true, Faces = true },
+	-- Dungeon Entrance (stages 9-10)
+	AngryBones = { Name = "Angry Bones", Sprite = "AngryBones", Health = 1.3, Speed = 1, Faces = true },
+	ArmoredBones = { Name = "Armored Bones", Sprite = "ArmoredBones", Health = 2, Speed = 0.7, Size = 1.1, Shield = 0.5, Faces = true },
+	DungeonSlime = { Name = "Dungeon Slime", Sprite = "DungeonSlime", Health = 1.6, Speed = 0.85, Hop = true },
+	CursedSkull = { Name = "Cursed Skull", Sprite = "CursedSkull", Health = 0.7, Speed = 1.3, Flying = true, Faces = true },
+	-- Underworld (stages 11-12)
+	UnderworldGuardian = { Name = "Underworld Guardian", Sprite = "GuardianWalk", Health = 2.5, Speed = 0.8, Size = 1.2, Lives = 2, Faces = true },
+	FlyingGuardian = { Name = "Flying Guardian", Sprite = "GuardianFly", Health = 1.5, Speed = 1.1, Flying = true, Faces = true },
+	LavaSlime = { Name = "Lava Slime", Sprite = "LavaSlime", Health = 1.8, Speed = 0.9, Hop = true },
+	Hellbat = { Name = "Hellbat", Sprite = "Hellbat", Health = 0.5, Speed = 1.8, Size = 0.7, Flying = true, Faces = true },
+	CrimsonMummy = { Name = "Crimson Mummy", Sprite = "CrimsonMummy", Health = 3.5, Speed = 0.55, Size = 1.3, Lives = 2, Faces = true },
 }
 
 -- Which types a wave is made of: the last entry whose FromRound <= the round is used.
--- Mix = { Type = weight }. Endless stages keep using the last entry.
+-- Mix = { Type = weight }. Endless stages keep using the last entry. A map can have its own
+-- (Config.Maps[id].WaveMix), and a stage its own (Config.Stages[id].WaveMix); this one is the default.
 Config.WaveMix = {
 	{ FromRound = 1, Mix = { Wisp = 100 } },
 	{ FromRound = 3, Mix = { Wisp = 80, Runner = 20 } },
@@ -706,38 +1096,92 @@ Config.WaveMix = {
 	{ FromRound = 9, Mix = { Wisp = 35, Runner = 20, Tank = 15, Shielded = 15, Flying = 15 } },
 }
 
--- A random enemy type for round r (weighted by Config.WaveMix)
-function Config.EnemyTypeFor(r, rng)
-	local mix = Config.WaveMix[1].Mix
-	for _, entry in ipairs(Config.WaveMix) do
+-- A random enemy type for round r, weighted by `waveMix` (default Config.WaveMix)
+function Config.EnemyTypeFor(r, rng, waveMix)
+	waveMix = waveMix or Config.WaveMix
+	local mix = waveMix[1].Mix
+	for _, entry in ipairs(waveMix) do
 		if r >= entry.FromRound then mix = entry.Mix end
 	end
-	local total = 0
-	for _, weight in pairs(mix) do total += weight end
-	local roll = (rng and rng:NextNumber() or math.random()) * total
-	local last = "Wisp"
-	for _, name in ipairs({ "Wisp", "Runner", "Tank", "Shielded", "Flying" }) do
-		local weight = mix[name]
-		if weight then
-			last = name
-			roll -= weight
-			if roll <= 0 then return name end
+	local names, total = {}, 0
+	for name, weight in pairs(mix) do
+		if Config.EnemyTypes[name] then
+			table.insert(names, name)
+			total += weight
 		end
+	end
+	table.sort(names) -- the same order every time, so a seeded roll is repeatable
+	local roll = (rng and rng:NextNumber() or math.random()) * total
+	local last = names[1] or "Wisp"
+	for _, name in ipairs(names) do
+		last = name
+		roll -= mix[name]
+		if roll <= 0 then return name end
 	end
 	return last
 end
 
+-- The wave mix a stage uses: its own, its map's, or the default
+function Config.WaveMixFor(stageId)
+	local stage = Config.Stages[stageId or ""]
+	if stage and stage.WaveMix then return stage.WaveMix end
+	local map = stage and Config.Maps[stage.Map]
+	return map and map.WaveMix or Config.WaveMix
+end
+
 -- ===== Boss =====
--- One boss walks the path when round Boss.Round starts. If it reaches the castle it costs
--- its remaining health in lives (so 100+ health = instant defeat).
-Config.Boss = {
-	Name = "Wisp King",
-	Round = Config.TotalRounds,
-	Health = 200,
-	Speed = 3.6,                        -- slower than every normal enemy
-	Scale = 2.4,                        -- how much bigger its sprite is drawn than a normal wisp
-	Color = Color3.fromRGB(150, 70, 220),
+-- A boss walks the path at the end of its round. If it reaches the castle it costs its remaining
+-- health in lives (so 100+ health = instant defeat). Each map can have its own (Config.Maps[id].Boss,
+-- or a stage's own Boss); the others get the Wisp King.
+--   Health / Speed = its stats (before the stage's multipliers), Scale = how much bigger its sprite is
+--   drawn, Color = its sparks, Sprite = the PixelArt sprite (the Wisp King is a wisp in Color), Hop =
+--   hops along like a slime, Lift = art pixels it hovers above its shadow (it can still be hit by every unit),
+--   Segments = { Sprite, Count, Gap }: a body drawn trailing behind it along the way it came (Count pieces,
+--   Gap studs apart; only looks, the head is what gets hit)
+Config.Bosses = {
+	WispKing = {
+		Name = "Wisp King", Health = 200, Speed = 3.6, Scale = 2.4, Sprite = "Wisp",
+		Color = Color3.fromRGB(150, 70, 220),
+	},
+	-- Episode 1 (#86)
+	KingSlime = {
+		Name = "King Slime", Health = 220, Speed = 3.2, Scale = 2.2, Sprite = "KingSlime", Hop = true,
+		Color = Color3.fromRGB(80, 150, 245),
+	},
+	BeeQueen = {
+		Name = "Bee Queen", Health = 260, Speed = 4.2, Scale = 2, Sprite = "BeeQueen", Lift = 5,
+		Color = Color3.fromRGB(250, 200, 40),
+	},
+	GiantWorm = {
+		Name = "Giant Worm", Health = 320, Speed = 3.8, Scale = 1.7, Sprite = "WormHead",
+		Segments = { Sprite = "WormBody", Count = 6, Gap = 4.5 },
+		Color = Color3.fromRGB(170, 200, 40),
+	},
+	TheBrain = {
+		Name = "The Brain", Health = 380, Speed = 3.4, Scale = 1.8, Sprite = "TheBrain", Lift = 6,
+		Color = Color3.fromRGB(232, 120, 140),
+	},
+	GuardianHead = {
+		Name = "Guardian Head", Health = 450, Speed = 3.6, Scale = 2, Sprite = "GuardianHead", Lift = 7,
+		Color = Color3.fromRGB(222, 218, 180),
+	},
+	-- the Episode's last boss: slow, very tough
+	Golem = {
+		Name = "Golem", Health = 600, Speed = 3, Scale = 2.2, Sprite = "Golem",
+		Color = Color3.fromRGB(255, 170, 60),
+	},
 }
+Config.Boss = Config.Bosses.WispKing -- the default boss
+Config.Boss.Round = Config.TotalRounds
+
+-- The boss a stage ends with: its own, its map's, or the Wisp King. Returns its id and definition.
+function Config.BossFor(stageId)
+	local stage = Config.Stages[stageId or ""]
+	local map = stage and Config.Maps[stage.Map]
+	local id = (stage and stage.Boss) or (map and map.Boss) or "WispKing"
+	if not Config.Bosses[id] then id = "WispKing" end
+	return id, Config.Bosses[id]
+end
 
 -- ===== Inventory / rewards =====
 -- Items players can collect (shown in the inventory, saved in profile.Items). Add new ones here, then
@@ -1089,8 +1533,19 @@ Config.Rewards = {
 -- Pity = { Rarity = N }: the Nth pull in a row without that rarity (or a better one) is guaranteed to
 -- give it. Counters are per banner and per player and reset when that rarity (or better) drops.
 -- StartsAt / EndsAt: unix time (UTC). Leave them out for a banner that is always on.
-Config.BannerOrder = { "Launch", "Standard" }
+Config.BannerOrder = { "Episode1", "Launch", "Standard" }
 Config.Banners = {
+	-- Episode 1 (#87): its new units, Bone Warden and Molten Knight rated up. Molten Knight is Limited
+	-- (only here); no end date while Episode 1 is the newest Episode
+	Episode1 = {
+		Name = "Forest to Underworld",
+		Color = Color3.fromRGB(255, 140, 50),
+		Cost = 100, Cost10 = 900,
+		Rates = { Rare = 65, Epic = 28, Legendary = 6.5, Mythic = 0.5 },
+		Featured = { Legendary = "BoneWarden", Mythic = "MoltenKnight" },
+		RateUp = 0.5,
+		Pity = { Legendary = 50, Mythic = 300 },
+	},
 	Standard = {
 		Name = "Standard Summon",
 		Color = Color3.fromRGB(90, 170, 255),
@@ -1109,7 +1564,7 @@ Config.Banners = {
 		Pity = { Legendary = 50, Mythic = 300 },
 	},
 }
-Config.DefaultBanner = "Standard"
+Config.DefaultBanner = "Episode1"
 Config.DebugSummonSim = false -- Studio: print a 10,000-pull simulation of every banner when the server starts
 
 -- Is the banner open at unix time `now`?
@@ -1204,6 +1659,9 @@ function Config.SetMap(mapId)
 	Config.CurrentMap = mapId
 	Config.Path = map.Path
 	Config.Hills = map.Hills or {}
+	Config.Blocked = map.Blocked or {}
+	Config.Bounds = map.Bounds or Config.DefaultBounds
+	Config.PathWidth = map.PathWidth or Config.DefaultPathWidth
 	cachedPath = nil
 	return true
 end
@@ -1239,6 +1697,27 @@ end
 
 -- Can unit `unitName` be placed at this spot? Returns true, or false + reason.
 -- (unitName = nil skips the hill rule.)
+-- Is this spot inside one of the map's no-place areas (Config.Blocked: river, chasm, pool, wall)?
+function Config.BlockedAt(pos)
+	local p = Vector2.new(pos.X, pos.Z)
+	for _, b in ipairs(Config.Blocked or {}) do
+		if b.Line then
+			for i = 1, #b.Line - 1 do
+				local a, c = b.Line[i], b.Line[i + 1]
+				local ab = c - a
+				local t = math.clamp((p - a):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+				if (a + ab * t - p).Magnitude <= b.Half then return true end
+			end
+		elseif b.Circle then
+			if (p - b.Circle).Magnitude <= b.R then return true end
+		elseif b.Rect then
+			local r = b.Rect
+			if p.X >= r.MinX and p.X <= r.MaxX and p.Y >= r.MinZ and p.Y <= r.MaxZ then return true end
+		end
+	end
+	return false
+end
+
 function Config.CanPlace(pos, towersFolder, unitName)
 	local b = Config.Bounds
 	if not (pos.X >= b.MinX and pos.X <= b.MaxX and pos.Z >= b.MinZ and pos.Z <= b.MaxZ) then
@@ -1246,6 +1725,9 @@ function Config.CanPlace(pos, towersFolder, unitName)
 	end
 	if Config.DistanceToPath(pos) < Config.PathWidth / 2 + 2.5 then
 		return false, "Too close to the path"
+	end
+	if Config.BlockedAt(pos) then
+		return false, "Units can't be placed there"
 	end
 	local unit = unitName and Config.Units[unitName]
 	if unit and not Config.CanHitAir(unitName) and Config.HillAt(pos) then
