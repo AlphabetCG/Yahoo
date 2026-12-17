@@ -364,6 +364,169 @@ defs.Flyer = {
 	palette = function(opts) return enemyPalette(opts) end,
 }
 
+-- ===== Episode 1 units (#87): 14 x 19, facing right =====
+-- Trail Guide (Rare): a ranger with a bow
+defs.TrailGuide = {
+	rows = {
+		"....kkkkkk....",
+		"...kHHHHHHk...",
+		"..kHHHHHHHHk..",
+		"..kHsssssssk..",
+		"..ksssEssEsk..",
+		"..kssssssssk..",
+		"...kssssssk...",
+		"....kkkkkk..w.",
+		"...kCCCCCCk.lw",
+		"..kCCCCCCCCklw",
+		"..ksCCCCCCsklw",
+		"..ksCCCCCCsklw",
+		"..kkCCbbCCkklw",
+		"...kPPPPPPk.w.",
+		"...kPPkkPPk...",
+		"...kPPk.kPPk..",
+		"...kPPk.kPPk..",
+		"..kFFFk.kFFFk.",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(30, 22, 18), H = rgb(122, 78, 40), s = rgb(226, 182, 140), E = rgb(40, 30, 30), C = rgb(70, 140, 70), b = rgb(120, 80, 40), P = rgb(110, 84, 56), F = rgb(70, 46, 30), w = rgb(150, 100, 50), l = rgb(235, 230, 210) },
+}
+-- Blast Miner (Rare): a miner with a lit bomb
+defs.BlastMiner = {
+	rows = {
+		"...kkkkkkkk...",
+		"..kHHHHHHHyk..",
+		"..kHHHHHHHHk..",
+		"..kHsssssssk..",
+		"..ksssEssEsk..",
+		"..kssssssssk..",
+		"...kssssssk...",
+		"....kkkkkk....",
+		"...kCCCCCCk...",
+		"..kCCCCCCCCkg.",
+		"..ksCCCCCCskoo",
+		"..ksCCCCCCskoo",
+		"..kkCCbbCCkkkk",
+		"...kPPPPPPk...",
+		"...kPPkkPPk...",
+		"...kPPk.kPPk..",
+		"...kPPk.kPPk..",
+		"..kFFFk.kFFFk.",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(28, 24, 22), H = rgb(240, 192, 40), y = rgb(255, 250, 200), s = rgb(222, 176, 136), E = rgb(40, 30, 30), C = rgb(62, 92, 160), b = rgb(150, 110, 50), P = rgb(52, 76, 140), F = rgb(80, 56, 36), o = rgb(40, 40, 46), g = rgb(255, 200, 60) },
+}
+-- Star Caller (Epic): a star wizard with a staff
+defs.StarCaller = {
+	rows = {
+		"....kkHHkk....",
+		"...kHHyHHkk...",
+		"..kHHHHHHHHk..",
+		"..kHsssssssk.y",
+		"..ksssEssEskyy",
+		"..kssssssssk.w",
+		"...kssssssk..w",
+		"....kkkkkk...w",
+		"...kCCCCCCk..w",
+		"..kCCCCCCCCk.w",
+		"..ksCCCCCCsk.w",
+		"..ksCCCCCCsk.w",
+		"..kkCCbbCCkk.w",
+		"...kCCCCCCk..w",
+		"...kCCCCCCk..w",
+		"...kCCCCCCkk.w",
+		"...kPPk.kPPk.w",
+		"..kFFFk.kFFFkw",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(24, 20, 40), H = rgb(52, 62, 160), y = rgb(255, 226, 90), s = rgb(226, 186, 150), E = rgb(30, 30, 60), C = rgb(120, 70, 190), b = rgb(230, 190, 80), P = rgb(100, 56, 166), F = rgb(60, 40, 90), w = rgb(140, 100, 60) },
+}
+-- Hive Keeper (Epic): a beekeeper; sends bees (BeeSummon)
+defs.HiveKeeper = {
+	rows = {
+		"....kkkkkk....",
+		".kHHHHHHHHHHk.",
+		".kvvvvvvvvvvk.",
+		"..vHsssssssv..",
+		"..ksssEssEsk..",
+		"..kssssssssk..",
+		"...kssssssk...",
+		"....kkkkkk..w.",
+		"...kCCCCCCk.yq",
+		"..kCCCCCCCCk..",
+		"..ksCCCCCCsk..",
+		"..ksCCCCCCsk..",
+		"..kkCCbbCCkk..",
+		"...kPPPPPPk...",
+		"...kPPkkPPk...",
+		"...kPPk.kPPk..",
+		"...kPPk.kPPk..",
+		"..kFFFk.kFFFk.",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(40, 34, 24), H = rgb(232, 214, 160), v = rgb(200, 200, 190), s = rgb(220, 176, 136), E = rgb(40, 30, 30), C = rgb(236, 228, 196), b = rgb(200, 160, 60), P = rgb(222, 214, 184), F = rgb(120, 96, 60), y = rgb(250, 200, 40), q = rgb(40, 30, 20), w = rgb(210, 236, 255) },
+}
+-- Bone Warden (Legendary): a hooded skull with a soul lantern
+defs.BoneWarden = {
+	rows = {
+		"....kkkkkk....",
+		"...kHHHHHHk...",
+		"..kHHHHHHHHk..",
+		"..kHsssssssk..",
+		"..ksssEssEsk..",
+		"..kssssssssk..",
+		"...kssssssk...",
+		"....kkkkkk....",
+		"...kCCCCCCk...",
+		"..kCCCCCCCCkk.",
+		"..ksCCCCCCskgg",
+		"..ksCCCCCCskgg",
+		"..kkCCbbCCkkk.",
+		"...kCCCCCCk...",
+		"...kCCCCCCk...",
+		"...kPPk.kPPk..",
+		"...kPPk.kPPk..",
+		"..kFFFk.kFFFk.",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(16, 16, 20), H = rgb(56, 56, 66), s = rgb(214, 210, 190), E = rgb(90, 255, 120), C = rgb(36, 34, 44), b = rgb(90, 255, 120), P = rgb(30, 28, 38), F = rgb(24, 22, 30), g = rgb(120, 255, 150) },
+}
+-- Molten Knight (Mythic, Limited): molten armour and sword
+defs.MoltenKnight = {
+	rows = {
+		"....kkkkkk....",
+		"...kHHHHHHk...",
+		"..kHHHHHHHHk..",
+		"..kssssssssk..",
+		"..kEEEEEEEEk..",
+		"..kssssssssk..",
+		"...kssssssk.x.",
+		"....kkkkkk..x.",
+		"...kCCCCCCk.x.",
+		"..kCCCCCCCCkx.",
+		"..ksCCCCCCskx.",
+		"..ksCCCCCCshhh",
+		"..kkCCbbCCkk..",
+		"...kPPPPPPk...",
+		"...kPPkkPPk...",
+		"...kPPk.kPPk..",
+		"...kPPk.kPPk..",
+		"..kFFFk.kFFFk.",
+		"..kkkkk.kkkkk.",
+	},
+	palette = { k = rgb(30, 10, 6), H = rgb(70, 40, 34), s = rgb(90, 56, 46), E = rgb(255, 150, 40), C = rgb(196, 70, 30), b = rgb(255, 190, 60), P = rgb(120, 40, 24), F = rgb(60, 24, 16), x = rgb(255, 120, 40), h = rgb(80, 60, 50) },
+}
+-- a bee sent by the Hive Keeper (8 x 5)
+defs.BeeSummon = {
+	rows = {
+		"..ww....",
+		".wWw.kk.",
+		"kyKyKyyk",
+		"kyKyKyek",
+		".kkkkkk.",
+	},
+	palette = { w = rgb(226, 242, 255), W = rgb(166, 206, 240), k = rgb(34, 26, 20), y = rgb(250, 200, 40), K = rgb(70, 46, 24), e = rgb(40, 20, 60) },
+}
+
 -- ===== Episode 1 monsters (#86): their own colours (not the tier's) =====
 -- Green Slime (12 x 9); the Red Slime is the same body in red
 defs.GreenSlime = {

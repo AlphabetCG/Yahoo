@@ -468,7 +468,7 @@ Config.CurrentMap = "Meadow"
 -- Type = optional, what the unit does instead of (or besides) shooting (see Config.UnitTypes): "Farm",
 --   "Buffer", "Summoner" or "Wipe". Without it the unit attacks normally.
 -- Unobtainable = true: never drops from a banner (Lord Moon: given to developers only).
-Config.UnitOrder = { "Herobrine", "Roy", "Slinger", "Zaruto", "Fluffy", "Ichitoe", "FlowerMage", "Skyhunter", "Voidseer", "PuppetNinja", "Longshot", "EclipseKnight", "LordMoon" }
+Config.UnitOrder = { "Herobrine", "Roy", "Slinger", "Zaruto", "Fluffy", "Ichitoe", "FlowerMage", "Skyhunter", "Voidseer", "PuppetNinja", "Longshot", "TrailGuide", "BlastMiner", "StarCaller", "HiveKeeper", "BoneWarden", "MoltenKnight", "EclipseKnight", "LordMoon" }
 
 -- Uploaded image ids ("rbxassetid://...") of the PNGs in assets/units/ (<Name>_4x.png: the character
 -- cropped from artifacts/, 4 image pixels per art pixel). "" = not uploaded yet: the grid is drawn.
@@ -502,6 +502,7 @@ Config.UnitTypes = { Farm = true, Buffer = true, Summoner = true, Wipe = true }
 -- Summons walking the path (drawn by the client from workspace.Summons)
 Config.Summons = {
 	Puppet = { Name = "Puppet", Sprite = "PuppetNinjaPuppet", Speed = 7, Radius = 2 },
+	Bee = { Name = "Bees", Sprite = "BeeSummon", Speed = 9, Radius = 1.5 }, -- the Hive Keeper's
 }
 -- Sprites that are not units but are drawn from an uploaded image (PixelArt looks here too)
 Config.Sprites = {
@@ -698,8 +699,117 @@ Config.Units = {
 				Attack = { Kind = "Line", Width = 4, MaxHits = 5 } },
 		},
 	},
-	-- Mythic, LIMITED (the Launch banner's featured Mythic; also a rare drop of Twilight Grove stage 3):
+	-- Mythic, LIMITED (the Launch banner's featured Mythic; that banner has ended, so no source for now):
 	-- heavy splash slashes that set enemies on fire
+	-- ===== Episode 1 units (#87): drawn from PixelArt grids; from the banners only =====
+	-- Rare, Hybrid: quick arrows at ground and Flying enemies
+	TrailGuide = {
+		DisplayName = "Trail Guide",
+		Rarity = "Rare",
+		Cost = 350,
+		Targets = "Both",
+		BeamColor = Color3.fromRGB(230, 200, 140),
+		Levels = {
+			{ Damage = 2, Range = 26, Cooldown = 0.55 },
+			{ Cost = 300, Name = "Sharp Arrows", Damage = 2, Range = 28, Cooldown = 0.48 },
+			{ Cost = 600, Name = "Longbow", Damage = 3, Range = 30, Cooldown = 0.45 },
+			{ Cost = 1200, Name = "Twin Arrows", Damage = 4, Range = 32, Cooldown = 0.38 },
+			{ Cost = 2400, Name = "Hunter's Volley", Damage = 5, Range = 34, Cooldown = 0.3 },
+		},
+	},
+	-- Rare, splash: bombs that hit a small area; the last refine sets them on fire
+	BlastMiner = {
+		DisplayName = "Blast Miner",
+		Rarity = "Rare",
+		Cost = 450,
+		BeamColor = Color3.fromRGB(255, 160, 60),
+		Levels = {
+			{ Damage = 3, Range = 20, Cooldown = 1.1, Attack = { Kind = "Splash", Radius = 4, SplashPct = 0.5 } },
+			{ Cost = 350, Name = "Bigger Fuse", Damage = 4, Range = 21, Cooldown = 1 },
+			{ Cost = 700, Name = "Double Charge", Damage = 5, Range = 22, Cooldown = 0.95,
+				Attack = { Kind = "Splash", Radius = 5, SplashPct = 0.5 } },
+			{ Cost = 1400, Name = "Dynamite", Damage = 7, Range = 23, Cooldown = 0.9 },
+			{ Cost = 2800, Name = "Mega Blast", Damage = 10, Range = 25, Cooldown = 0.85,
+				Ability = { Kind = "Burn", Dps = 1, Duration = 2 }, Attack = { Kind = "Splash", Radius = 6, SplashPct = 0.6 } },
+		},
+	},
+	-- Epic, Hybrid, line: star beams through a row of enemies; the last refine slows them
+	StarCaller = {
+		DisplayName = "Star Caller",
+		Rarity = "Epic",
+		Cost = 600,
+		Targets = "Both",
+		BeamColor = Color3.fromRGB(255, 226, 90),
+		Projectile = "Beam",
+		Levels = {
+			{ Damage = 3, Range = 30, Cooldown = 0.9, Attack = { Kind = "Line", Width = 3, MaxHits = 3 } },
+			{ Cost = 500, Name = "Shooting Star", Damage = 4, Range = 32, Cooldown = 0.85 },
+			{ Cost = 1000, Name = "Star Lance", Damage = 6, Range = 34, Cooldown = 0.8,
+				Attack = { Kind = "Line", Width = 3, MaxHits = 4 } },
+			{ Cost = 2000, Name = "Constellation", Damage = 9, Range = 36, Cooldown = 0.75 },
+			{ Cost = 3800, Name = "Starfall", Damage = 13, Range = 40, Cooldown = 0.7,
+				Ability = { Kind = "Slow", Pct = 0.25, Duration = 1 }, Attack = { Kind = "Line", Width = 4, MaxHits = 6 } },
+		},
+	},
+	-- Epic, Summoner: sends bees back along the path (they hit Flying enemies too)
+	HiveKeeper = {
+		DisplayName = "Hive Keeper",
+		Rarity = "Epic",
+		Type = "Summoner",
+		Summon = "Bee",
+		Cost = 650,
+		BeamColor = Color3.fromRGB(250, 200, 40),
+		Levels = {
+			{ Damage = 20, Range = 12, Cooldown = 8 },
+			{ Cost = 500, Name = "Busy Bees", Damage = 30, Range = 12, Cooldown = 7.5 },
+			{ Cost = 1000, Name = "Honey Guard", Damage = 45, Range = 12, Cooldown = 7 },
+			{ Cost = 2000, Name = "Royal Jelly", Damage = 65, Range = 12, Cooldown = 6.5 },
+			{ Cost = 3800, Name = "Swarm", Damage = 90, Range = 12, Cooldown = 6 },
+		},
+	},
+	-- Legendary, Hybrid, support: a chilling pulse around it hits and slows every enemy in range
+	BoneWarden = {
+		DisplayName = "Bone Warden",
+		Rarity = "Legendary",
+		Cost = 850,
+		PlaceLimit = 2,
+		Targets = "Both",
+		BeamColor = Color3.fromRGB(120, 255, 150),
+		Levels = {
+			{ Damage = 2, Range = 18, Cooldown = 1.2, Attack = { Kind = "Circle", MaxHits = 8 },
+				Ability = { Kind = "Slow", Pct = 0.2, Duration = 1.2 } },
+			{ Cost = 700, Name = "Grave Chill", Damage = 3, Range = 20, Cooldown = 1.1,
+				Ability = { Kind = "Slow", Pct = 0.25, Duration = 1.2 } },
+			{ Cost = 1400, Name = "Soul Lantern", Damage = 4, Range = 22, Cooldown = 1,
+				Ability = { Kind = "Slow", Pct = 0.3, Duration = 1.3 } },
+			{ Cost = 2800, Name = "Bone Prison", Damage = 6, Range = 24, Cooldown = 0.9,
+				Ability = { Kind = "Slow", Pct = 0.35, Duration = 1.4 } },
+			{ Cost = 5000, Name = "Warden's Toll", Damage = 9, Range = 28, Cooldown = 0.8,
+				Ability = { Kind = "Slow", Pct = 0.4, Duration = 1.5 } },
+		},
+	},
+	-- Mythic, Limited (the Episode 1 banner): molten sword sweeps in a cone and sets enemies on fire
+	MoltenKnight = {
+		DisplayName = "Molten Knight",
+		Rarity = "Mythic",
+		Limited = true,
+		Cost = 1200,
+		PlaceLimit = 2,
+		BeamColor = Color3.fromRGB(255, 120, 40),
+		Projectile = "SlashArc",
+		Levels = {
+			{ Damage = 16, Range = 22, Cooldown = 0.9, Attack = { Kind = "Cone", Angle = 70, MaxHits = 4 },
+				Ability = { Kind = "Burn", Dps = 2, Duration = 2 } },
+			{ Cost = 1000, Name = "Ember Edge", Damage = 22, Range = 24, Cooldown = 0.85,
+				Ability = { Kind = "Burn", Dps = 2, Duration = 2 } },
+			{ Cost = 2000, Name = "Lava Cleave", Damage = 32, Range = 26, Cooldown = 0.75,
+				Ability = { Kind = "Burn", Dps = 3, Duration = 2.5 } },
+			{ Cost = 4000, Name = "Magma Heart", Damage = 46, Range = 28, Cooldown = 0.65,
+				Ability = { Kind = "Burn", Dps = 4, Duration = 2.5 }, Attack = { Kind = "Cone", Angle = 90, MaxHits = 6 } },
+			{ Cost = 7000, Name = "Molten Wrath", Damage = 66, Range = 30, Cooldown = 0.55,
+				Ability = { Kind = "Burn", Dps = 6, Duration = 3 } },
+		},
+	},
 	EclipseKnight = {
 		DisplayName = "Eclipse Knight",
 		Rarity = "Mythic",
@@ -789,7 +899,8 @@ function Config.UnitSummary(unitName, stats)
 	elseif kind == "Buffer" then
 		return ("BUFF +%d%%  DMG %s"):format(math.floor((stats.Buff or 0) * 100 + 0.5), num(stats.Damage))
 	elseif kind == "Summoner" then
-		return ("PUPPET %s HP  EVERY %ss"):format(num(stats.Damage), num(stats.Cooldown))
+		local summon = Config.Summons[(Config.Units[unitName] or {}).Summon or ""]
+		return ("%s %s HP  EVERY %ss"):format(string.upper(summon and summon.Name or "SUMMON"), num(stats.Damage), num(stats.Cooldown))
 	elseif kind == "Wipe" then
 		return ("KILLS ALL EVERY %ss"):format(num(stats.Cooldown))
 	end
@@ -1422,8 +1533,19 @@ Config.Rewards = {
 -- Pity = { Rarity = N }: the Nth pull in a row without that rarity (or a better one) is guaranteed to
 -- give it. Counters are per banner and per player and reset when that rarity (or better) drops.
 -- StartsAt / EndsAt: unix time (UTC). Leave them out for a banner that is always on.
-Config.BannerOrder = { "Launch", "Standard" }
+Config.BannerOrder = { "Episode1", "Launch", "Standard" }
 Config.Banners = {
+	-- Episode 1 (#87): its new units, Bone Warden and Molten Knight rated up. Molten Knight is Limited
+	-- (only here); no end date while Episode 1 is the newest Episode
+	Episode1 = {
+		Name = "Forest to Underworld",
+		Color = Color3.fromRGB(255, 140, 50),
+		Cost = 100, Cost10 = 900,
+		Rates = { Rare = 65, Epic = 28, Legendary = 6.5, Mythic = 0.5 },
+		Featured = { Legendary = "BoneWarden", Mythic = "MoltenKnight" },
+		RateUp = 0.5,
+		Pity = { Legendary = 50, Mythic = 300 },
+	},
 	Standard = {
 		Name = "Standard Summon",
 		Color = Color3.fromRGB(90, 170, 255),
@@ -1442,7 +1564,7 @@ Config.Banners = {
 		Pity = { Legendary = 50, Mythic = 300 },
 	},
 }
-Config.DefaultBanner = "Standard"
+Config.DefaultBanner = "Episode1"
 Config.DebugSummonSim = false -- Studio: print a 10,000-pull simulation of every banner when the server starts
 
 -- Is the banner open at unix time `now`?
