@@ -194,6 +194,12 @@ Config.Maps = {
 		},
 		BoundsPx = { 53, 127, 1480, 853 },
 		Boss = "Golem",
+		-- lava slimes, walking guardians and fast Hellbats; flying guardians from round 4
+		WaveMix = {
+			{ FromRound = 1, Mix = { LavaSlime = 50, UnderworldGuardian = 30, Hellbat = 20 } },
+			{ FromRound = 4, Mix = { LavaSlime = 30, UnderworldGuardian = 30, Hellbat = 25, FlyingGuardian = 15 } },
+			{ FromRound = 8, Mix = { LavaSlime = 20, UnderworldGuardian = 30, Hellbat = 25, FlyingGuardian = 25 } },
+		},
 	},
 }
 
@@ -949,6 +955,11 @@ Config.EnemyTypes = {
 	ArmoredBones = { Name = "Armored Bones", Sprite = "ArmoredBones", Health = 2, Speed = 0.7, Size = 1.1, Shield = 0.5, Faces = true },
 	DungeonSlime = { Name = "Dungeon Slime", Sprite = "DungeonSlime", Health = 1.6, Speed = 0.85, Hop = true },
 	CursedSkull = { Name = "Cursed Skull", Sprite = "CursedSkull", Health = 0.7, Speed = 1.3, Flying = true, Faces = true },
+	-- Underworld (stages 11-12)
+	UnderworldGuardian = { Name = "Underworld Guardian", Sprite = "GuardianWalk", Health = 2.5, Speed = 0.8, Size = 1.2, Lives = 2, Faces = true },
+	FlyingGuardian = { Name = "Flying Guardian", Sprite = "GuardianFly", Health = 1.5, Speed = 1.1, Flying = true, Faces = true },
+	LavaSlime = { Name = "Lava Slime", Sprite = "LavaSlime", Health = 1.8, Speed = 0.9, Hop = true },
+	Hellbat = { Name = "Hellbat", Sprite = "Hellbat", Health = 0.5, Speed = 1.8, Size = 0.7, Flying = true, Faces = true },
 	CrimsonMummy = { Name = "Crimson Mummy", Sprite = "CrimsonMummy", Health = 3.5, Speed = 0.55, Size = 1.3, Lives = 2, Faces = true },
 }
 

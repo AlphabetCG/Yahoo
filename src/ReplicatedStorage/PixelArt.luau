@@ -534,6 +534,70 @@ defs.CursedSkull = {
 	palette = { k = rgb(36, 32, 26), w = rgb(212, 202, 162), g = rgb(120, 255, 140) },
 }
 
+-- Underworld monsters (stages 11-12)
+-- Underworld Guardian, walking (14 x 16): a horned red demon, wings folded
+defs.GuardianWalk = {
+	rows = {
+		"...k......k...",
+		"...hk....kh...",
+		"....kkkkkk....",
+		"...krrrrrrk...",
+		"...kryrrryk...",
+		"...krrkkrrk...",
+		"....krrrrk....",
+		".wwkrrrrrrkww.",
+		"wwkrrRRrrrrkww",
+		".wkrrRRrrrrkw.",
+		"..krrrrrrrrk..",
+		"...krrkkrrk...",
+		"...krk..krk...",
+		"...krk..krk...",
+		"..kkrk..krkk..",
+		"..kkk....kkk..",
+	},
+	palette = {
+		k = rgb(42, 8, 12), h = rgb(232, 222, 200), r = rgb(212, 62, 60), R = rgb(160, 40, 40),
+		y = rgb(255, 222, 80), w = rgb(72, 40, 62),
+	},
+}
+-- Underworld Guardian, flying (16 x 11): the same demon with its wings spread
+defs.GuardianFly = {
+	rows = {
+		"ww............ww",
+		"wWw...k..k...wWw",
+		"wWWw..kkkk..wWWw",
+		"wWWWwkrrrrkwWWWw",
+		".wWWwkyrrykwWWw.",
+		"..wwwkrkkrkwww..",
+		"....krrRRrrk....",
+		"....krRRRRrk....",
+		".....krrrrk.....",
+		".....kr..rk.....",
+		"......k..k......",
+	},
+	palette = {
+		k = rgb(42, 8, 12), r = rgb(212, 62, 60), R = rgb(160, 40, 40), y = rgb(255, 222, 80),
+		w = rgb(72, 40, 62), W = rgb(116, 62, 92),
+	},
+}
+-- Lava Slime: the slime's body, molten orange
+defs.LavaSlime = {
+	rows = defs.GreenSlime.rows,
+	palette = { k = rgb(92, 30, 0), g = rgb(250, 112, 30), l = rgb(255, 214, 92), d = rgb(202, 62, 12), w = rgb(255, 242, 200) },
+}
+-- Hellbat (12 x 6): a small bat with burning wings
+defs.Hellbat = {
+	rows = {
+		"k....kk....k",
+		"ok..kook..ko",
+		"ook.kyyk.koo",
+		"oook.kk.kooo",
+		".ook....koo.",
+		"..o......o..",
+	},
+	palette = { o = rgb(232, 82, 32), k = rgb(62, 10, 10), y = rgb(255, 232, 80) },
+}
+
 -- Episode 1 bosses (#86), drawn at Config.Bosses[id].Scale
 -- King Slime (18 x 15): a big blue slime with a gold crown
 defs.KingSlime = {
