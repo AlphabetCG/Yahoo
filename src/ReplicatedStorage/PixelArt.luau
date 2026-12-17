@@ -598,6 +598,53 @@ defs.Hellbat = {
 	palette = { o = rgb(232, 82, 32), k = rgb(62, 10, 10), y = rgb(255, 232, 80) },
 }
 
+-- Corruption World monsters (stages 5-6)
+-- Dark Mummy (12 x 16): purple bandages, one red eye
+defs.DarkMummy = {
+	rows = {
+		"...kkkkkk...",
+		"..kbbBbbbk..",
+		"..kBbbbBbk..",
+		"..kbrkbbbk..",
+		"..kbbbBbbk..",
+		"...kbbbbk...",
+		".kkbBbbbBkk.",
+		"kbbbBbbbBbbk",
+		"kbBbbBbbbbbk",
+		"kbbBbbbBbbbk",
+		".kbbbBbbbk..",
+		".kbBbbbBbk..",
+		".kbbbkbbbk..",
+		".kbBbkbBbk..",
+		".kbbbkbbbk..",
+		".kkkk.kkkk..",
+	},
+	palette = { k = rgb(40, 26, 46), b = rgb(156, 126, 166), B = rgb(104, 82, 118), r = rgb(232, 40, 60) },
+}
+-- Slimer (16 x 9): a flying slime with dark bat wings
+defs.Slimer = {
+	rows = {
+		"......k..k......",
+		"ww...kkkkkk...ww",
+		"wWw.kbbbbbbk.wWw",
+		"wWWkbbllbbbbkWWw",
+		".wWkbllbbbbbkWw.",
+		"..wkbbbbbbbbkw..",
+		"...kdbbbbbbdk...",
+		"....kddddddk....",
+		".....kkkkkk.....",
+	},
+	palette = {
+		k = rgb(30, 20, 62), b = rgb(102, 92, 204), l = rgb(192, 182, 242), d = rgb(70, 60, 162),
+		w = rgb(62, 62, 72), W = rgb(152, 152, 162),
+	},
+}
+-- Shadow Slime: the slime's body in shadowy purple
+defs.ShadowSlime = {
+	rows = defs.GreenSlime.rows,
+	palette = { k = rgb(30, 20, 46), g = rgb(112, 92, 142), l = rgb(192, 172, 212), d = rgb(80, 62, 110), w = rgb(222, 212, 232) },
+}
+
 -- Episode 1 bosses (#86), drawn at Config.Bosses[id].Scale
 -- King Slime (18 x 15): a big blue slime with a gold crown
 defs.KingSlime = {

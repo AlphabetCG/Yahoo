@@ -137,6 +137,13 @@ Config.Maps = {
 		},
 		BoundsPx = { 73, 113, 1480, 853 },
 		Boss = "GiantWorm",
+		-- Shadow Slimes, flying Slimers from round 3, tough Dark Mummies from round 6
+		WaveMix = {
+			{ FromRound = 1, Mix = { ShadowSlime = 100 } },
+			{ FromRound = 3, Mix = { ShadowSlime = 70, Slimer = 30 } },
+			{ FromRound = 6, Mix = { ShadowSlime = 50, Slimer = 25, DarkMummy = 25 } },
+			{ FromRound = 10, Mix = { ShadowSlime = 40, Slimer = 25, DarkMummy = 35 } },
+		},
 	},
 	Crimson = { Name = "Crimson World", Color = Color3.fromRGB(210, 50, 50), Ground = Color3.fromRGB(118, 30, 34),
 		Image = { File = "Crimson", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
@@ -946,6 +953,10 @@ Config.EnemyTypes = {
 	RedSlime = { Name = "Red Slime", Sprite = "RedSlime", Health = 2, Speed = 0.8, Size = 1.1, Hop = true },
 	Zombie = { Name = "Zombie", Sprite = "Zombie", Health = 3, Speed = 0.6, Size = 1.3, Lives = 2, Faces = true },
 	FlyingEye = { Name = "Flying Eye", Sprite = "FlyingEye", Health = 0.8, Speed = 1.2, Flying = true, Faces = true },
+	-- Corruption World (stages 5-6)
+	ShadowSlime = { Name = "Shadow Slime", Sprite = "ShadowSlime", Health = 1.3, Speed = 1, Hop = true },
+	Slimer = { Name = "Slimer", Sprite = "Slimer", Health = 0.9, Speed = 1.2, Flying = true },
+	DarkMummy = { Name = "Dark Mummy", Sprite = "DarkMummy", Health = 3.2, Speed = 0.6, Size = 1.3, Lives = 2, Faces = true },
 	-- Crimson World (stages 7-8)
 	CrimsonMadness = { Name = "Crimson Madness", Sprite = "CrimsonMadness", Health = 1.2, Speed = 1, Faces = true },
 	CrimsonSlime = { Name = "Crimson Slime", Sprite = "CrimsonSlime", Health = 1.5, Speed = 0.9, Hop = true },
