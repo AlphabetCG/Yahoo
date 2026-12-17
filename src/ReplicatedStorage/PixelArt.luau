@@ -432,6 +432,60 @@ defs.FlyingEye = {
 	},
 }
 
+-- Crimson World monsters (stages 7-8)
+-- Crimson Madness: the zombie's body in crimson, with glowing yellow eyes
+defs.CrimsonMadness = {
+	rows = defs.Zombie.rows,
+	palette = {
+		k = rgb(40, 10, 14), h = rgb(96, 22, 32), s = rgb(204, 92, 92), S = rgb(152, 60, 62),
+		e = rgb(44, 10, 12), r = rgb(255, 226, 110), c = rgb(122, 70, 50), C = rgb(90, 50, 36),
+		n = rgb(72, 40, 40), g = rgb(52, 40, 40),
+	},
+}
+-- Crimson Mummy (12 x 16): wrapped in red bandages
+defs.CrimsonMummy = {
+	rows = {
+		"...kkkkkk...",
+		"..kbbBbbbk..",
+		"..kBbbbBbk..",
+		"..kbkkbkbk..",
+		"..kbbbBbbk..",
+		"...kbbbbk...",
+		".kkbBbbbBkk.",
+		"kbbbBbbbBbbk",
+		"kbBbbBbbbbbk",
+		"kbbBbbbBbbbk",
+		".kbbbBbbbk..",
+		".kbBbbbBbk..",
+		".kbbbkbbbk..",
+		".kbBbkbBbk..",
+		".kbbbkbbbk..",
+		".kkkk.kkkk..",
+	},
+	palette = { k = rgb(52, 14, 20), b = rgb(204, 74, 84), B = rgb(150, 40, 52) },
+}
+-- Crimson Slime: the slime's body, dark crimson
+defs.CrimsonSlime = {
+	rows = defs.GreenSlime.rows,
+	palette = { k = rgb(50, 6, 12), g = rgb(170, 30, 44), l = rgb(240, 120, 120), d = rgb(118, 16, 28), w = rgb(255, 230, 200) },
+}
+-- Crimson Spider (15 x 10), seen from above, head to the right
+defs.CrimsonSpider = {
+	rows = {
+		"...k...k.......",
+		"....k...k.kk...",
+		".kkkkkk.kkeek..",
+		"kbbbbbbkkbbbbk.",
+		"kbBbbBbbkbbbbbk",
+		"kbbBbbBbkbbbbbk",
+		"kbbbbbbkkbbbbk.",
+		".kkkkkk.kkkk...",
+		"....k...k.k....",
+		"...k...k...k...",
+	},
+	palette = { k = rgb(40, 10, 14), b = rgb(172, 62, 62), B = rgb(232, 142, 130), e = rgb(255, 210, 80) },
+}
+
 -- Episode 1 bosses (#86), drawn at Config.Bosses[id].Scale
 -- King Slime (18 x 15): a big blue slime with a gold crown
 defs.KingSlime = {

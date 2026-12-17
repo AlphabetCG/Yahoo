@@ -150,6 +150,13 @@ Config.Maps = {
 		},
 		BoundsPx = { 107, 100, 1493, 887 },
 		Boss = "TheBrain",
+		-- Crimson Madness and slimes, fast spiders from round 3, mummies from round 6
+		WaveMix = {
+			{ FromRound = 1, Mix = { CrimsonMadness = 60, CrimsonSlime = 40 } },
+			{ FromRound = 3, Mix = { CrimsonMadness = 45, CrimsonSlime = 30, CrimsonSpider = 25 } },
+			{ FromRound = 6, Mix = { CrimsonMadness = 35, CrimsonSlime = 20, CrimsonSpider = 25, CrimsonMummy = 20 } },
+			{ FromRound = 10, Mix = { CrimsonMadness = 30, CrimsonSlime = 15, CrimsonSpider = 25, CrimsonMummy = 30 } },
+		},
 	},
 	Dungeon = { Name = "Dungeon Entrance (Night)", Color = Color3.fromRGB(130, 145, 255), Ground = Color3.fromRGB(30, 52, 62),
 		Image = { File = "Dungeon", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
@@ -926,6 +933,11 @@ Config.EnemyTypes = {
 	RedSlime = { Name = "Red Slime", Sprite = "RedSlime", Health = 2, Speed = 0.8, Size = 1.1, Hop = true },
 	Zombie = { Name = "Zombie", Sprite = "Zombie", Health = 3, Speed = 0.6, Size = 1.3, Lives = 2, Faces = true },
 	FlyingEye = { Name = "Flying Eye", Sprite = "FlyingEye", Health = 0.8, Speed = 1.2, Flying = true, Faces = true },
+	-- Crimson World (stages 7-8)
+	CrimsonMadness = { Name = "Crimson Madness", Sprite = "CrimsonMadness", Health = 1.2, Speed = 1, Faces = true },
+	CrimsonSlime = { Name = "Crimson Slime", Sprite = "CrimsonSlime", Health = 1.5, Speed = 0.9, Hop = true },
+	CrimsonSpider = { Name = "Crimson Spider", Sprite = "CrimsonSpider", Health = 0.6, Speed = 1.7, Size = 0.8, Overtakes = true, Faces = true },
+	CrimsonMummy = { Name = "Crimson Mummy", Sprite = "CrimsonMummy", Health = 3.5, Speed = 0.55, Size = 1.3, Lives = 2, Faces = true },
 }
 
 -- Which types a wave is made of: the last entry whose FromRound <= the round is used.
