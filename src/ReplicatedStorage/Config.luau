@@ -94,6 +94,7 @@ Config.Maps = {
 				{ 1104, 896 }, { 1107, 960 }, { 1107, 1024 } }, Width = 48 },
 		},
 		BoundsPx = { 40, 70, 1490, 950 }, -- the trees around the edges are outside
+		Boss = "KingSlime",
 		-- slimes only: Green from the start, Red ones join and become more common
 		WaveMix = {
 			{ FromRound = 1, Mix = { GreenSlime = 100 } },
@@ -116,6 +117,7 @@ Config.Maps = {
 			{ Rect = { 1227, 113, 1416, 213 } },
 		},
 		BoundsPx = { 60, 80, 1480, 887 },
+		Boss = "BeeQueen",
 		-- slimes and zombies, then Flying Eyes from round 5
 		WaveMix = {
 			{ FromRound = 1, Mix = { GreenSlime = 40, RedSlime = 30, Zombie = 30 } },
@@ -967,16 +969,38 @@ function Config.WaveMixFor(stageId)
 end
 
 -- ===== Boss =====
--- One boss walks the path when round Boss.Round starts. If it reaches the castle it costs
--- its remaining health in lives (so 100+ health = instant defeat).
-Config.Boss = {
-	Name = "Wisp King",
-	Round = Config.TotalRounds,
-	Health = 200,
-	Speed = 3.6,                        -- slower than every normal enemy
-	Scale = 2.4,                        -- how much bigger its sprite is drawn than a normal wisp
-	Color = Color3.fromRGB(150, 70, 220),
+-- A boss walks the path at the end of its round. If it reaches the castle it costs its remaining
+-- health in lives (so 100+ health = instant defeat). Each map can have its own (Config.Maps[id].Boss,
+-- or a stage's own Boss); the others get the Wisp King.
+--   Health / Speed = its stats (before the stage's multipliers), Scale = how much bigger its sprite is
+--   drawn, Color = its sparks, Sprite = the PixelArt sprite (the Wisp King is a wisp in Color), Hop =
+--   hops along like a slime, Lift = art pixels it hovers above its shadow (it can still be hit by every unit)
+Config.Bosses = {
+	WispKing = {
+		Name = "Wisp King", Health = 200, Speed = 3.6, Scale = 2.4, Sprite = "Wisp",
+		Color = Color3.fromRGB(150, 70, 220),
+	},
+	-- Episode 1 (#86)
+	KingSlime = {
+		Name = "King Slime", Health = 220, Speed = 3.2, Scale = 2.2, Sprite = "KingSlime", Hop = true,
+		Color = Color3.fromRGB(80, 150, 245),
+	},
+	BeeQueen = {
+		Name = "Bee Queen", Health = 260, Speed = 4.2, Scale = 2, Sprite = "BeeQueen", Lift = 5,
+		Color = Color3.fromRGB(250, 200, 40),
+	},
 }
+Config.Boss = Config.Bosses.WispKing -- the default boss
+Config.Boss.Round = Config.TotalRounds
+
+-- The boss a stage ends with: its own, its map's, or the Wisp King. Returns its id and definition.
+function Config.BossFor(stageId)
+	local stage = Config.Stages[stageId or ""]
+	local map = stage and Config.Maps[stage.Map]
+	local id = (stage and stage.Boss) or (map and map.Boss) or "WispKing"
+	if not Config.Bosses[id] then id = "WispKing" end
+	return id, Config.Bosses[id]
+end
 
 -- ===== Inventory / rewards =====
 -- Items players can collect (shown in the inventory, saved in profile.Items). Add new ones here, then

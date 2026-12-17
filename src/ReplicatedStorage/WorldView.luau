@@ -545,13 +545,15 @@ local function buildEnemySprite(vis)
 		holder.BackgroundTransparency = 1
 		holder.BorderSizePixel = 0
 		holder.Size = UDim2.fromOffset(0, 0)
-		holder.Position = UDim2.fromOffset(6, 12)
+		local def, w, h = vis.bossDef, vis.w, vis.h
+		local lift = def.Lift or 0 -- a hovering boss floats above its shadow
+		holder.Position = UDim2.fromOffset(w / 2, h)
 		local scale = Instance.new("UIScale")
-		scale.Scale = Config.Boss.Scale
+		scale.Scale = def.Scale
 		scale.Parent = holder
-		rect(holder, -5, -2, 10, 2, BLACK, 0.6) -- shadow
-		local sprite = PixelArt.sprite("Wisp", { tier = 99, color = Config.Boss.Color })
-		sprite.Position = UDim2.fromOffset(-6, -12)
+		rect(holder, -(w / 2 - 1), -2, w - 2, 2, BLACK, lift > 0 and 0.75 or 0.6) -- shadow
+		local sprite = PixelArt.sprite(def.Sprite or "Wisp", { tier = 99, color = def.Color })
+		sprite.Position = UDim2.fromOffset(-w / 2, -h - lift)
 		sprite.Parent = holder
 		vis.sprite = holder
 	else
@@ -592,7 +594,7 @@ local function buildBar(vis, container)
 	if boss then bw, bh, nameH, textSize = 52, 11, 10, 8 end
 	local top
 	if boss then
-		top = math.floor(12 - 12 * Config.Boss.Scale) - bh - nameH - 2
+		top = math.floor(vis.h - (vis.h + (vis.bossDef.Lift or 0)) * vis.bossDef.Scale) - bh - nameH - 2
 	else
 		top = -bh - nameH - 1
 	end
@@ -600,11 +602,11 @@ local function buildBar(vis, container)
 	root.Name = "HealthBar"
 	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
-	root.Position = UDim2.fromOffset((boss and 6 or vis.w / 2) - bw / 2, top)
+	root.Position = UDim2.fromOffset(vis.w / 2 - bw / 2, top)
 	root.Size = UDim2.fromOffset(bw, nameH + bh)
 	root.Visible = false
 	root.Parent = container
-	barText(root, 0, 0, bw, nameH, boss and Config.Boss.Name or vis.typeName, textSize)
+	barText(root, 0, 0, bw, nameH, boss and vis.bossDef.Name or vis.typeName, textSize)
 	rect(root, 0, nameH, bw, bh, BLACK)
 	rect(root, 1, nameH + 1, bw - 2, bh - 2, BAR_BACK)
 	vis.barFill = rect(root, 1, nameH + 1, bw - 2, bh - 2, BAR_FILL)
@@ -704,7 +706,7 @@ local function removeEnemy(part)
 		local leaked = last and (Vector2.new(vis.x, vis.z) - Vector2.new(last.X, last.Z)).Magnitude < 7
 		if not leaked then
 			if vis.boss then
-				burst(vis.x, vis.z - 8, Config.Boss.Color, 40)
+				burst(vis.x, vis.z - 8, vis.bossDef.Color, 40)
 			else
 				burst(vis.x, vis.z - 3, tierColor(vis.tier), 8)
 			end
@@ -719,11 +721,16 @@ local function addEnemy(part)
 	local typeName = part:GetAttribute("Type") or "Wisp"
 	local def = Config.EnemyTypes[typeName] or Config.EnemyTypes.Wisp
 	vis.typeName = def.Name or typeName
-	vis.hop = def.Hop == true and not vis.boss     -- slimes hop along
-	vis.faces = def.Faces == true and not vis.boss -- turns to look the way it walks
-	vis.spriteName = vis.boss and "Wisp" or (def.Sprite or "Wisp")
+	-- a boss: which one (Config.Bosses, the BossId attribute)
+	vis.bossDef = vis.boss and (Config.Bosses[part:GetAttribute("BossId") or ""] or Config.Boss) or nil
+	vis.spriteName = vis.boss and (vis.bossDef.Sprite or "Wisp") or (def.Sprite or "Wisp")
 	vis.w, vis.h = PixelArt.size(vis.spriteName)
-	if vis.boss then vis.w, vis.h = 12, 12 end
+	if vis.boss then
+		vis.hop = vis.bossDef.Hop == true -- a slime boss hops too
+	else
+		vis.hop = def.Hop == true          -- slimes hop along
+		vis.faces = def.Faces == true      -- turns to look the way it walks
+	end
 	vis.lift = part:GetAttribute("Flying") and 6 or 0 -- flyers float above their shadow
 	vis.maxShield = part:GetAttribute("MaxShield")
 	vis.ox, vis.oy = vis.w // 2, vis.h - 1 + vis.lift -- container offset from the feet point
@@ -781,7 +788,7 @@ local function addEnemy(part)
 	table.insert(vis.conns, part:GetAttributeChangedSignal("Health"):Connect(function()
 		updateBar(vis)
 		if vis.boss then
-			burst(vis.x, vis.z - 6, Config.Boss.Color, 3)
+			burst(vis.x, vis.z - 6, vis.bossDef.Color, 3)
 		else
 			-- hit flash (#47): a white copy of the sprite shows for a moment (made on the first hit)
 			if not vis.flash then
@@ -1276,7 +1283,7 @@ local function enemyNear(worldPos, reach)
 	local p = Vector2.new(worldPos.X, worldPos.Z)
 	local best, bestDist = nil, math.huge
 	for _, vis in pairs(enemies) do
-		local k = vis.boss and Config.Boss.Scale or 1
+		local k = vis.boss and vis.bossDef.Scale or 1
 		local d = (p - Vector2.new(vis.x, vis.z - 2.5 * k)).Magnitude
 		if d <= reach * k and d < bestDist then
 			best, bestDist = vis, d

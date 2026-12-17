@@ -432,6 +432,54 @@ defs.FlyingEye = {
 	},
 }
 
+-- Episode 1 bosses (#86), drawn at Config.Bosses[id].Scale
+-- King Slime (18 x 15): a big blue slime with a gold crown
+defs.KingSlime = {
+	rows = {
+		"......y.yy.y......",
+		"......yyyyyy......",
+		"......yyrryy......",
+		"......YYYYYY......",
+		"....kkkkkkkkkk....",
+		"...kbbbbbbblllk...",
+		"..kbbbbbbbbbllbk..",
+		".kbbbbbbbbbbbbbbk.",
+		".kbbwkbbbbbbwkbbk.",
+		"kbbbbbbbbbbbbbbbbk",
+		"kbbbbbbbbbbbbbbbbk",
+		"kdbbbbbbbbbbbbbbdk",
+		"kddbbbbbbbbbbbbddk",
+		".kddddddddddddddk.",
+		"..kkkkkkkkkkkkkk..",
+	},
+	palette = {
+		y = rgb(255, 210, 60), Y = rgb(190, 140, 30), r = rgb(220, 40, 70), k = rgb(18, 42, 96),
+		b = rgb(72, 142, 240), l = rgb(176, 214, 255), d = rgb(40, 92, 190), w = rgb(255, 255, 255),
+	},
+}
+-- Bee Queen (18 x 13), facing right: striped body, big wings, a stinger behind
+defs.BeeQueen = {
+	rows = {
+		"......ww..ww......",
+		".....wWWw.wWWw....",
+		".....wWWWwwWWWw...",
+		"......wWWwwWWw....",
+		"....kkkkkkkk.kkk..",
+		"...kyyKKyyKKkyyyk.",
+		"..kyyyKKyyKKkyeyyk",
+		".kyyyyKKyyKKkyyyyk",
+		"skyyyyKKyyKKkyyyk.",
+		".kyyyKKyyKKkkkkk..",
+		"..kyyKKyyKKk......",
+		"...kkkkkkkk.......",
+		".....k..k.........",
+	},
+	palette = {
+		w = rgb(226, 242, 255), W = rgb(166, 206, 240), k = rgb(34, 26, 20), y = rgb(250, 200, 40),
+		K = rgb(70, 46, 24), e = rgb(40, 20, 60), s = rgb(210, 210, 214),
+	},
+}
+
 -- Little gold arrow shown above the selected unit (7 x 4)
 defs.Arrow = {
 	rows = {

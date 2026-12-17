@@ -469,8 +469,11 @@ end
 
 -- Enemies walk the path center in single file. Two enemies keep at least the sum of their
 -- radii (Config.EnemySpacing / 2 each, bigger for the boss) between them.
+-- the boss of the running stage (Config.BossFor): its id and definition, set when a stage starts
+local stageBossId, stageBoss = "WispKing", Config.Boss
+
 local function enemyRadius(isBoss)
-	return Config.EnemySpacing / 2 * (isBoss and Config.Boss.Scale or 1)
+	return Config.EnemySpacing / 2 * (isBoss and stageBoss.Scale or 1)
 end
 
 -- round = the round this enemy belongs to (sets its health); bossHealth = multiplier for a boss;
@@ -479,7 +482,7 @@ local function spawnEnemy(tier, isBoss, round, bossHealth, typeName)
 	if #path < 2 then return end
 	typeName = (not isBoss and Config.EnemyTypes[typeName or ""]) and typeName or "Wisp"
 	local def = Config.EnemyTypes[typeName]
-	local health = isBoss and Config.Boss.Health * (bossHealth or 1)
+	local health = isBoss and stageBoss.Health * (bossHealth or 1)
 		or tierInfo(tier).HP * (1 + Config.HpPerRound * math.max(0, (round or 1) - 1)) * (def.Health or 1)
 	health *= stageHealthMult -- difficulty and stage rules
 	health *= 1 + Config.HpPerExtraPlayer * (partySize() - 1) -- tougher with more players
@@ -504,6 +507,7 @@ local function spawnEnemy(tier, isBoss, round, bossHealth, typeName)
 	if isBoss then
 		part.Name = "Boss"
 		part:SetAttribute("Boss", true)
+		part:SetAttribute("BossId", stageBossId) -- which boss the clients draw
 	end
 	part.Anchored = true
 	part.CanCollide = false
@@ -517,7 +521,7 @@ local function spawnEnemy(tier, isBoss, round, bossHealth, typeName)
 		MaxHealth = health,
 		Carry = 0,                -- damage dealt that has not been paid out as a whole HP yet
 		Boss = isBoss or false,
-		Speed = (isBoss and Config.Boss.Speed or tierInfo(tier).Speed * (def.Speed or 1)) * stageSpeedMult,
+		Speed = (isBoss and stageBoss.Speed or tierInfo(tier).Speed * (def.Speed or 1)) * stageSpeedMult,
 		Type = typeName,
 		Shield = shield,          -- must be broken before health goes down
 		Flying = def.Flying == true,
@@ -1147,6 +1151,7 @@ local function startGame(stageId, members, host)
 	local rules = stage.Rules or {}
 	local difficulty = Config.Difficulties[stage.Difficulty] or Config.Difficulties.Normal
 	currentStage = stageId
+	stageBossId, stageBoss = Config.BossFor(stageId)
 	loadPath(stage.Map) -- this stage's map: path and hills
 	stageStartMoney = rules.StartMoney or Config.StartMoney
 	stageHealthMult = difficulty.Health * (rules.EnemyHealth or 1)
