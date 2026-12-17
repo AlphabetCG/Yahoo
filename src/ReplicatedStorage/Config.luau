@@ -172,6 +172,13 @@ Config.Maps = {
 		},
 		BoundsPx = { 93, 187, 1500, 880 },
 		Boss = "GuardianHead",
+		-- Angry Bones and slimes, flying Cursed Skulls from round 3, shielded Armored Bones from round 6
+		WaveMix = {
+			{ FromRound = 1, Mix = { AngryBones = 60, DungeonSlime = 40 } },
+			{ FromRound = 3, Mix = { AngryBones = 45, DungeonSlime = 30, CursedSkull = 25 } },
+			{ FromRound = 6, Mix = { AngryBones = 35, DungeonSlime = 20, CursedSkull = 25, ArmoredBones = 20 } },
+			{ FromRound = 10, Mix = { AngryBones = 30, DungeonSlime = 15, CursedSkull = 25, ArmoredBones = 30 } },
+		},
 	},
 	Underworld = { Name = "Underworld", Color = Color3.fromRGB(255, 120, 40), Ground = Color3.fromRGB(52, 36, 50),
 		Image = { File = "Underworld", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
@@ -937,6 +944,11 @@ Config.EnemyTypes = {
 	CrimsonMadness = { Name = "Crimson Madness", Sprite = "CrimsonMadness", Health = 1.2, Speed = 1, Faces = true },
 	CrimsonSlime = { Name = "Crimson Slime", Sprite = "CrimsonSlime", Health = 1.5, Speed = 0.9, Hop = true },
 	CrimsonSpider = { Name = "Crimson Spider", Sprite = "CrimsonSpider", Health = 0.6, Speed = 1.7, Size = 0.8, Overtakes = true, Faces = true },
+	-- Dungeon Entrance (stages 9-10)
+	AngryBones = { Name = "Angry Bones", Sprite = "AngryBones", Health = 1.3, Speed = 1, Faces = true },
+	ArmoredBones = { Name = "Armored Bones", Sprite = "ArmoredBones", Health = 2, Speed = 0.7, Size = 1.1, Shield = 0.5, Faces = true },
+	DungeonSlime = { Name = "Dungeon Slime", Sprite = "DungeonSlime", Health = 1.6, Speed = 0.85, Hop = true },
+	CursedSkull = { Name = "Cursed Skull", Sprite = "CursedSkull", Health = 0.7, Speed = 1.3, Flying = true, Faces = true },
 	CrimsonMummy = { Name = "Crimson Mummy", Sprite = "CrimsonMummy", Health = 3.5, Speed = 0.55, Size = 1.3, Lives = 2, Faces = true },
 }
 

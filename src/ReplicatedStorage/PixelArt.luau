@@ -486,6 +486,54 @@ defs.CrimsonSpider = {
 	palette = { k = rgb(40, 10, 14), b = rgb(172, 62, 62), B = rgb(232, 142, 130), e = rgb(255, 210, 80) },
 }
 
+-- Dungeon Entrance monsters (stages 9-10)
+-- Angry Bones (12 x 16): a skeleton reaching forward; Armored Bones is the same body in red armour
+defs.AngryBones = {
+	rows = {
+		"...kkkkk....",
+		"..kwwwwwk...",
+		"..kwkwwkwk..",
+		"..kwwwwwwk..",
+		"...kwkwkk...",
+		"....kkk.....",
+		"..kkwwwkk...",
+		".kwkwkwkwwk.",
+		".kwkkwkk.wk.",
+		"..kwkwkk....",
+		"...kwwk.....",
+		"..kwkkwk....",
+		"..kwk.kwk...",
+		"..kwk..kwk..",
+		".kwwk..kwwk.",
+		".kkkk..kkkk.",
+	},
+	palette = { k = rgb(30, 28, 24), w = rgb(228, 222, 192) },
+}
+defs.ArmoredBones = {
+	rows = defs.AngryBones.rows,
+	palette = { k = rgb(40, 14, 14), w = rgb(178, 54, 50) },
+}
+-- Dungeon Slime: the slime's body in dungeon blue
+defs.DungeonSlime = {
+	rows = defs.GreenSlime.rows,
+	palette = { k = rgb(26, 20, 70), g = rgb(112, 100, 214), l = rgb(196, 186, 255), d = rgb(74, 62, 168), w = rgb(255, 255, 255) },
+}
+-- Cursed Skull (10 x 9): a floating skull with green eyes
+defs.CursedSkull = {
+	rows = {
+		"..kkkkkk..",
+		".kwwwwwwk.",
+		"kwwwwwwwwk",
+		"kwkkwwkkwk",
+		"kwkgwwkgwk",
+		"kwwwkkwwwk",
+		".kwwwwwwk.",
+		"..kwkwkwk.",
+		"..kkkkkkk.",
+	},
+	palette = { k = rgb(36, 32, 26), w = rgb(212, 202, 162), g = rgb(120, 255, 140) },
+}
+
 -- Episode 1 bosses (#86), drawn at Config.Bosses[id].Scale
 -- King Slime (18 x 15): a big blue slime with a gold crown
 defs.KingSlime = {
