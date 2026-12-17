@@ -82,7 +82,7 @@ Config.Maps = {
 	-- Episode 1 (#82): painted maps (see "Painted maps" further down). Coordinates are in the painting's
 	-- pixels (assets/maps/<File>.png); check them in Studio with the /mapdebug chat command.
 	Forest = { Name = "Forest", Color = Color3.fromRGB(110, 200, 80), Ground = Color3.fromRGB(46, 132, 50),
-		Image = { File = "Forest", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		Image = { File = "Forest", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
 		PathPx = { { 60, 248 }, { 484, 248 }, { 484, 424 }, { 210, 424 }, { 210, 792 }, { 723, 792 }, { 723, 250 },
 			{ 1032, 250 }, { 1032, 640 }, { 1382, 640 }, { 1382, 194 }, { 1445, 194 } },
 		PathWidthPx = 28,
@@ -103,7 +103,7 @@ Config.Maps = {
 		},
 	},
 	ForestNight = { Name = "Forest (Night)", Color = Color3.fromRGB(90, 190, 150), Ground = Color3.fromRGB(30, 72, 62),
-		Image = { File = "ForestNight", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		Image = { File = "ForestNight", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
 		PathPx = { { 70, 812 }, { 411, 812 }, { 411, 183 }, { 740, 183 }, { 740, 536 }, { 554, 536 }, { 554, 827 }, { 1044, 827 }, { 1044, 314 }, { 1311, 314 }, { 1311, 602 }, { 1447, 602 } },
 		PathWidthPx = 28,
 		HillsPx = { { 620, 353, 59 }, { 260, 513, 59 }, { 1183, 464, 59 }, { 867, 673, 59 } },
@@ -124,7 +124,7 @@ Config.Maps = {
 		},
 	},
 	Corruption = { Name = "Corruption World", Color = Color3.fromRGB(140, 80, 200), Ground = Color3.fromRGB(96, 58, 138),
-		Image = { File = "Corruption", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		Image = { File = "Corruption", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
 		PathPx = { { 87, 216 }, { 386, 216 }, { 386, 525 }, { 192, 525 }, { 192, 806 }, { 638, 806 }, { 638, 354 }, { 936, 354 }, { 936, 756 }, { 1236, 756 }, { 1236, 216 }, { 1443, 216 } },
 		PathWidthPx = 28,
 		HillsPx = { { 287, 373, 53 }, { 424, 693, 53 }, { 780, 527, 53 }, { 1347, 540, 53 } },
@@ -136,7 +136,7 @@ Config.Maps = {
 		BoundsPx = { 73, 113, 1480, 853 },
 	},
 	Crimson = { Name = "Crimson World", Color = Color3.fromRGB(210, 50, 50), Ground = Color3.fromRGB(118, 30, 34),
-		Image = { File = "Crimson", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		Image = { File = "Crimson", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
 		PathPx = { { 73, 784 }, { 354, 784 }, { 354, 289 }, { 637, 289 }, { 637, 606 }, { 843, 606 }, { 843, 163 }, { 1154, 163 }, { 1154, 470 }, { 1022, 470 }, { 1022, 830 }, { 1376, 830 }, { 1376, 413 }, { 1451, 407 } },
 		PathWidthPx = 30,
 		HillsPx = { { 233, 540, 61 }, { 504, 453, 61 }, { 1000, 320, 61 }, { 1227, 687, 61 } },
@@ -148,7 +148,7 @@ Config.Maps = {
 		BoundsPx = { 107, 100, 1493, 887 },
 	},
 	Dungeon = { Name = "Dungeon Entrance (Night)", Color = Color3.fromRGB(130, 145, 255), Ground = Color3.fromRGB(30, 52, 62),
-		Image = { File = "Dungeon", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		Image = { File = "Dungeon", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
 		PathPx = { { 53, 496 }, { 292, 496 }, { 292, 220 }, { 598, 220 }, { 598, 696 }, { 409, 696 }, { 409, 856 }, { 907, 856 }, { 907, 392 }, { 1209, 392 }, { 1209, 696 }, { 1426, 696 }, { 1426, 251 } },
 		PathWidthPx = 32,
 		HillsPx = { { 440, 387, 61 }, { 713, 751, 61 }, { 1060, 560, 61 }, { 1320, 387, 61 } },
@@ -162,7 +162,7 @@ Config.Maps = {
 		BoundsPx = { 93, 187, 1500, 880 },
 	},
 	Underworld = { Name = "Underworld", Color = Color3.fromRGB(255, 120, 40), Ground = Color3.fromRGB(52, 36, 50),
-		Image = { File = "Underworld", Size = { 1536, 1024 }, StudsPerPx = 0.15 },
+		Image = { File = "Underworld", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
 		PathPx = { { 64, 227 }, { 337, 504 }, { 163, 794 }, { 488, 835 }, { 570, 843 }, { 732, 520 }, { 552, 262 }, { 922, 162 }, { 1124, 431 }, { 933, 711 }, { 1206, 860 }, { 1404, 580 }, { 1288, 348 }, { 1430, 237 } },
 		PathWidthPx = 29,
 		HillsPx = { { 133, 493, 69 }, { 467, 667, 69 }, { 771, 340, 69 }, { 1211, 573, 69 } },
@@ -330,8 +330,12 @@ Config.Maps.Grove.Hills = {
 -- ===== Painted maps (#84) =====
 -- A map with Image is a painting (uploaded in halves, see MapImages) instead of a map drawn in code.
 -- Everything on it is given in the painting's pixels (x right, y down, (0, 0) = top left):
---   Image = { File, Size = { w, h }, StudsPerPx }  File = assets/maps/<File>.png; StudsPerPx = how big
---     one painting pixel is in the world (0.15: a 1536 px painting is 230 studs wide)
+--   Image = { File, Size = { w, h }, Tiles = { cols, rows }, OffsetPx = { x, y }, StudsPerPx }
+--     File = assets/maps/<File>.png. Tiles = how it is cut for uploading (Roblox shrinks images over
+--     1024 px): assets/maps/<File>_1.png, _2.png... left to right, then top to bottom. OffsetPx = added to
+--     every coordinate below (the paintings were made bigger around their first version, which the
+--     coordinates were measured on). StudsPerPx = how big one painting pixel is in the world (0.15: a
+--     1856 px painting is 278 studs wide)
 --   PathPx = { { x, y }, ... }   the path's corners, from the spawn to the base
 --   PathWidthPx                  how wide the painted path is (units can't stand on it)
 --   HillsPx = { { x, y, r } }    the round platforms (only units that hit air stand on them)
@@ -343,25 +347,26 @@ Config.DefaultBounds = Config.Bounds
 Config.DefaultPathWidth = Config.PathWidth
 Config.Blocked = {}
 
--- Uploaded image ids of the painting halves (assets/maps/<File>_L.png, <File>_R.png: Roblox shrinks
--- images bigger than 1024 px, so each painting is uploaded as 2 halves). "" = not uploaded yet: the map
--- is drawn in code on the painting's path.
+-- Uploaded image ids of the painting tiles (assets/maps/<File>_1.png ... _4.png, in that order). Any "" =
+-- not uploaded yet: the map is drawn in code on the painting's path.
 Config.MapImages = {
-	Forest = { "rbxassetid://124648298361483", "rbxassetid://133330794879675" },
-	ForestNight = { "rbxassetid://70988255444442", "rbxassetid://132740545198536" },
-	Corruption = { "rbxassetid://120623681451273", "rbxassetid://114517008968011" },
-	Crimson = { "rbxassetid://121533950128586", "rbxassetid://80419563554971" },
-	Dungeon = { "rbxassetid://110864452965294", "rbxassetid://137798264039397" },
-	Underworld = { "rbxassetid://103526210395298", "rbxassetid://124061936905431" },
+	Forest = { "", "", "", "" },
+	ForestNight = { "", "", "", "" },
+	Corruption = { "", "", "", "" },
+	Crimson = { "", "", "", "" },
+	Dungeon = { "", "", "", "" },
+	Underworld = { "", "", "", "" },
 }
 
 for _, map in pairs(Config.Maps) do
 	local img = map.Image
 	if img and map.PathPx then
 		local s, cx, cy = img.StudsPerPx, img.Size[1] / 2, img.Size[2] / 2
-		local function x(v) return (v - cx) * s end
-		local function z(v) return (v - cy) * s end
-		img.Ids = Config.MapImages[img.File] or { "", "" }
+		local ox, oy = (img.OffsetPx or { 0, 0 })[1], (img.OffsetPx or { 0, 0 })[2]
+		local function x(v) return (v + ox - cx) * s end
+		local function z(v) return (v + oy - cy) * s end
+		img.Tiles = img.Tiles or { 2, 1 }
+		img.Ids = Config.MapImages[img.File] or {}
 		map.Path = {}
 		for _, p in ipairs(map.PathPx) do table.insert(map.Path, { x(p[1]), z(p[2]) }) end
 		map.Hills = {}
@@ -378,16 +383,20 @@ for _, map in pairs(Config.Maps) do
 				table.insert(map.Blocked, { Rect = { MinX = x(b.Rect[1]), MinZ = z(b.Rect[2]), MaxX = x(b.Rect[3]), MaxZ = z(b.Rect[4]) } })
 			end
 		end
-		local bp = map.BoundsPx or { 0, 0, img.Size[1], img.Size[2] }
+		local bp = map.BoundsPx or { -ox, -oy, img.Size[1] - ox, img.Size[2] - oy }
 		map.Bounds = { MinX = x(bp[1]), MinZ = z(bp[2]), MaxX = x(bp[3]), MaxZ = z(bp[4]) }
 		map.PathWidth = (map.PathWidthPx or 28) * s
 	end
 end
 
--- Is the painted map's image uploaded? (both halves)
+-- Is the painted map's image uploaded? (every tile)
 function Config.MapHasImage(mapId)
 	local img = Config.Maps[mapId] and Config.Maps[mapId].Image
-	return img ~= nil and img.Ids[1] ~= "" and img.Ids[2] ~= ""
+	if not img or not img.Ids or #img.Ids < img.Tiles[1] * img.Tiles[2] then return false end
+	for _, id in ipairs(img.Ids) do
+		if id == "" then return false end
+	end
+	return true
 end
 
 Config.CurrentMap = "Meadow"

@@ -214,18 +214,20 @@ local function buildDebugOverlay(map)
 	end
 end
 
--- A painted map: the two halves of the painting, and where the base's health bar goes
+-- A painted map: the painting's tiles side by side, and where the base's health bar goes
 local function buildPainting(map, img, w, h)
 	table.clear(mapImages)
-	for i, id in ipairs(img.Ids) do
+	local cols, rows = img.Tiles[1], img.Tiles[2]
+	for i = 1, cols * rows do
+		local col, row = (i - 1) % cols, (i - 1) // cols
 		local label = Instance.new("ImageLabel")
 		label.Name = "Painting" .. i
 		label.BackgroundTransparency = 1
 		label.BorderSizePixel = 0
-		label.Image = id
+		label.Image = img.Ids[i]
 		label.ScaleType = Enum.ScaleType.Stretch
-		label.Position = UDim2.fromOffset(-w / 2 + (i - 1) * w / 2, -h / 2)
-		label.Size = UDim2.fromOffset(w / 2, h)
+		label.Position = UDim2.fromOffset(-w / 2 + col * w / cols, -h / 2 + row * h / rows)
+		label.Size = UDim2.fromOffset(w / cols, h / rows)
 		label.Parent = map
 		table.insert(mapImages, label)
 	end
