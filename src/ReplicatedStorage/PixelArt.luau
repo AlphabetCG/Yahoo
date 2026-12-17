@@ -480,6 +480,117 @@ defs.BeeQueen = {
 	},
 }
 
+-- Giant Worm (stage 6): a head (14 x 14) and body pieces (12 x 10) that trail behind it
+defs.WormHead = {
+	rows = {
+		"..h........h..",
+		".hh........hh.",
+		".hhk.kkkk.khh.",
+		"..kppppppppk..",
+		".kppkkkkkkppk.",
+		".kpkggggggkpk.",
+		"kppkgggkggkppk",
+		"kppkwwwwwwkppk",
+		"kpppkwwwwkpppk",
+		"kpppprrrrppppk",
+		".kpggppppggpk.",
+		".kppppppppppk.",
+		"..kPPPPPPPPk..",
+		"...kkkkkkkk...",
+	},
+	palette = {
+		h = rgb(196, 164, 104), k = rgb(42, 24, 32), p = rgb(152, 110, 122), P = rgb(112, 78, 90),
+		g = rgb(172, 204, 44), w = rgb(236, 236, 230), r = rgb(190, 60, 72),
+	},
+}
+defs.WormBody = {
+	rows = {
+		"..kkkkkkkk..",
+		".kppppppppk.",
+		"kpgkppppkgpk",
+		"kppppkkppppk",
+		"kpppkggkpppk",
+		"spppkwwkppps",
+		"kppppkkppppk",
+		"kpgkppppkgpk",
+		".kPPPPPPPPk.",
+		"..kkkkkkkk..",
+	},
+	palette = {
+		k = rgb(42, 24, 32), p = rgb(152, 110, 122), P = rgb(112, 78, 90), g = rgb(172, 204, 44),
+		w = rgb(236, 236, 230), s = rgb(70, 48, 56),
+	},
+}
+-- The Brain (stage 8, 20 x 16): a floating brain with an eye in a beating heart, tendrils below
+defs.TheBrain = {
+	rows = {
+		"...kkkkk..kkkkk.....",
+		"..kbBbbbk.kbbbBbk...",
+		".kbbBbbbbkbbbbBbbk..",
+		"kbBbbbkrrrrkbbbBbbk.",
+		"kbbbbkrrRRrrkbbbbbk.",
+		"kbBbkrrwwwwrrkbBbbk.",
+		"kbbbkrwwyywwrkbbbbk.",
+		"kbBbkrwwykwwrkbBbbk.",
+		"kbbbkrrwwwwrrkbbbbk.",
+		".kbbbkrrRRrrkbbbbk..",
+		"..kbbbkrrrrkbbbbk...",
+		"...kkkkkttkkkkk.....",
+		"...t..t.tt.t..t.....",
+		"..t...t.tt.t...t....",
+		".t...t..tt..t...t...",
+		"........tt..........",
+	},
+	palette = {
+		k = rgb(62, 20, 30), b = rgb(234, 142, 152), B = rgb(200, 100, 116), r = rgb(190, 40, 52),
+		R = rgb(140, 20, 32), w = rgb(242, 232, 222), y = rgb(232, 200, 40), t = rgb(204, 62, 72),
+	},
+}
+-- Guardian Head (stage 10, 14 x 14): a giant floating skull with glowing eyes
+defs.GuardianHead = {
+	rows = {
+		"...kkkkkkkk...",
+		"..kwwwwwwwwk..",
+		".kwwwwwwwwwwk.",
+		"kwwwwwwwwwwwwk",
+		"kwwWwwwwwwWwwk",
+		"kwkkkwwwwkkkwk",
+		"kwkkrkwwkrkkwk",
+		"kwkkkwwwwkkkwk",
+		"kwwwwwkkwwwwwk",
+		".kwwwwkkwwwwk.",
+		"..kwkwkwkwkwk.",
+		"..kwwwwwwwwwk.",
+		"...kwkwkwkwk..",
+		"....kkkkkkk...",
+	},
+	palette = { k = rgb(32, 30, 24), w = rgb(224, 220, 182), W = rgb(180, 176, 140), r = rgb(255, 70, 60) },
+}
+
+-- Golem (stage 12, 20 x 17): a stone guardian with glowing eyes, a sun on its chest and big fists
+defs.Golem = {
+	rows = {
+		".......kkkkkk.......",
+		"......kbbbbbbk......",
+		".....kbBbbbbBbk.....",
+		".....kbyybbyybk.....",
+		".....kbbbBBbbbk.....",
+		".....kbkkkkkkbk.....",
+		"......kbbbbbbk......",
+		"..kkkkkbbbbbbkkkkk..",
+		".kbbbkbbbyybbbkbbbk.",
+		"kbbBbkbbyyyybbkbBbbk",
+		"kbbbbkbbbyybbbkbbbbk",
+		"kBbbBkbbbbbbbbkBbbBk",
+		".kkkkkbbbbbbbbkkkkk.",
+		"......kbbkkbbk......",
+		".....kbbbk.kbbbk....",
+		".....kbbbk..kbbbk...",
+		"....kkkkkk..kkkkkk..",
+	},
+	palette = { k = rgb(52, 24, 10), b = rgb(188, 100, 42), B = rgb(140, 66, 24), y = rgb(255, 204, 64) },
+}
+
 -- Little gold arrow shown above the selected unit (7 x 4)
 defs.Arrow = {
 	rows = {

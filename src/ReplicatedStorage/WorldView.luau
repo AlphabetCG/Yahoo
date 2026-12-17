@@ -555,6 +555,27 @@ local function buildEnemySprite(vis)
 		local sprite = PixelArt.sprite(def.Sprite or "Wisp", { tier = 99, color = def.Color })
 		sprite.Position = UDim2.fromOffset(-w / 2, -h - lift)
 		sprite.Parent = holder
+		-- a body that trails behind it (Giant Worm): pieces on the entity layer, placed every frame
+		if def.Segments and not vis.segments then
+			vis.segments, vis.trail = {}, {}
+			local sw, sh = PixelArt.size(def.Segments.Sprite)
+			for i = 1, def.Segments.Count do
+				local piece = Instance.new("Frame")
+				piece.Name = "BossSegment"
+				piece.BackgroundTransparency = 1
+				piece.BorderSizePixel = 0
+				piece.Size = UDim2.fromOffset(0, 0)
+				local pieceScale = Instance.new("UIScale")
+				pieceScale.Scale = def.Scale * (1 - 0.06 * i) -- thinner towards the tail
+				pieceScale.Parent = piece
+				local body = PixelArt.sprite(def.Segments.Sprite, { tier = 99, color = def.Color })
+				body.Position = UDim2.fromOffset(-sw / 2, -sh)
+				body.Parent = piece
+				piece.Visible = false
+				piece.Parent = entityScaler
+				vis.segments[i] = piece
+			end
+		end
 		vis.sprite = holder
 	else
 		vis.sprite = PixelArt.sprite(vis.spriteName, { tier = vis.tier, color = tierColor(vis.tier), flip = vis.facingLeft })
@@ -699,6 +720,7 @@ local function removeEnemy(part)
 	enemies[part] = nil
 	for _, c in ipairs(vis.conns) do c:Disconnect() end
 	if vis.container then vis.container:Destroy() end
+	for _, piece in ipairs(vis.segments or {}) do piece:Destroy() end
 	-- little pop effect, unless it just reached the end of the path
 	if (workspace:GetAttribute("State") or "") == "Playing" then
 		local path = Config.GetPath()
@@ -1370,6 +1392,34 @@ function WorldView.update(dt)
 			end
 		end
 		vis.container.Position = UDim2.fromOffset(px - vis.ox, pz - vis.oy + bob)
+		if vis.segments then
+			-- the body follows the way the head came: remember its points, place each piece Gap studs further back
+			local trail, seg = vis.trail, vis.bossDef.Segments
+			local last = trail[1]
+			if not last or (Vector2.new(vis.x, vis.z) - last).Magnitude > 0.4 then
+				table.insert(trail, 1, Vector2.new(vis.x, vis.z))
+				if #trail > 400 then table.remove(trail) end
+			end
+			local i, walked, prev = 1, 0, Vector2.new(vis.x, vis.z)
+			for n = 1, #vis.segments do
+				local want = n * seg.Gap
+				while i <= #trail and walked + (trail[i] - prev).Magnitude < want do
+					walked += (trail[i] - prev).Magnitude
+					prev = trail[i]
+					i += 1
+				end
+				local piece = vis.segments[n]
+				if i > #trail then
+					piece.Visible = false -- not that much path walked yet
+				else
+					local p2 = prev:Lerp(trail[i], (want - walked) / math.max((trail[i] - prev).Magnitude, 1e-6))
+					local sx, sz = math.floor(p2.X / PXS + 0.5), math.floor(p2.Y / PXS + 0.5)
+					piece.Position = UDim2.fromOffset(sx, sz + bob)
+					piece.ZIndex = 2000 + sz - 1
+					piece.Visible = true
+				end
+			end
+		end
 		vis.container.ZIndex = 2000 + pz
 		if vis.flash then vis.flash.Visible = now < (vis.flashUntil or 0) end
 

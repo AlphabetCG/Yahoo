@@ -136,6 +136,7 @@ Config.Maps = {
 			{ Line = { { 1187, 60 }, { 1147, 333 }, { 1133, 600 }, { 1127, 800 }, { 1127, 967 } }, Width = 36 },
 		},
 		BoundsPx = { 73, 113, 1480, 853 },
+		Boss = "GiantWorm",
 	},
 	Crimson = { Name = "Crimson World", Color = Color3.fromRGB(210, 50, 50), Ground = Color3.fromRGB(118, 30, 34),
 		Image = { File = "Crimson", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
@@ -148,6 +149,7 @@ Config.Maps = {
 			{ Rect = { 1173, 893, 1327, 967 } },
 		},
 		BoundsPx = { 107, 100, 1493, 887 },
+		Boss = "TheBrain",
 	},
 	Dungeon = { Name = "Dungeon Entrance (Night)", Color = Color3.fromRGB(130, 145, 255), Ground = Color3.fromRGB(30, 52, 62),
 		Image = { File = "Dungeon", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
@@ -162,6 +164,7 @@ Config.Maps = {
 			{ Circle = { 167, 847, 24 } },
 		},
 		BoundsPx = { 93, 187, 1500, 880 },
+		Boss = "GuardianHead",
 	},
 	Underworld = { Name = "Underworld", Color = Color3.fromRGB(255, 120, 40), Ground = Color3.fromRGB(52, 36, 50),
 		Image = { File = "Underworld", Size = { 1856, 1344 }, Tiles = { 2, 2 }, OffsetPx = { 128, 192 }, StudsPerPx = 0.15 },
@@ -176,6 +179,7 @@ Config.Maps = {
 			{ Rect = { 107, 0, 207, 147 } },
 		},
 		BoundsPx = { 53, 127, 1480, 853 },
+		Boss = "Golem",
 	},
 }
 
@@ -974,7 +978,9 @@ end
 -- or a stage's own Boss); the others get the Wisp King.
 --   Health / Speed = its stats (before the stage's multipliers), Scale = how much bigger its sprite is
 --   drawn, Color = its sparks, Sprite = the PixelArt sprite (the Wisp King is a wisp in Color), Hop =
---   hops along like a slime, Lift = art pixels it hovers above its shadow (it can still be hit by every unit)
+--   hops along like a slime, Lift = art pixels it hovers above its shadow (it can still be hit by every unit),
+--   Segments = { Sprite, Count, Gap }: a body drawn trailing behind it along the way it came (Count pieces,
+--   Gap studs apart; only looks, the head is what gets hit)
 Config.Bosses = {
 	WispKing = {
 		Name = "Wisp King", Health = 200, Speed = 3.6, Scale = 2.4, Sprite = "Wisp",
@@ -988,6 +994,24 @@ Config.Bosses = {
 	BeeQueen = {
 		Name = "Bee Queen", Health = 260, Speed = 4.2, Scale = 2, Sprite = "BeeQueen", Lift = 5,
 		Color = Color3.fromRGB(250, 200, 40),
+	},
+	GiantWorm = {
+		Name = "Giant Worm", Health = 320, Speed = 3.8, Scale = 1.7, Sprite = "WormHead",
+		Segments = { Sprite = "WormBody", Count = 6, Gap = 4.5 },
+		Color = Color3.fromRGB(170, 200, 40),
+	},
+	TheBrain = {
+		Name = "The Brain", Health = 380, Speed = 3.4, Scale = 1.8, Sprite = "TheBrain", Lift = 6,
+		Color = Color3.fromRGB(232, 120, 140),
+	},
+	GuardianHead = {
+		Name = "Guardian Head", Health = 450, Speed = 3.6, Scale = 2, Sprite = "GuardianHead", Lift = 7,
+		Color = Color3.fromRGB(222, 218, 180),
+	},
+	-- the Episode's last boss: slow, very tough
+	Golem = {
+		Name = "Golem", Health = 600, Speed = 3, Scale = 2.2, Sprite = "Golem",
+		Color = Color3.fromRGB(255, 170, 60),
 	},
 }
 Config.Boss = Config.Bosses.WispKing -- the default boss
